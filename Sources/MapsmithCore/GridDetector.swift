@@ -33,6 +33,8 @@ public enum GridDetector {
     static let minimumSpacing = 8
     /// Autocorrelation peak (relative to lag 0) needed to accept a grid.
     static let minimumStrength = 0.1
+    /// How strong, against a longer repeat, a peak at a half or a third of it must be to be the square.
+    static let subSquareStrength = 0.5
     /// Maximum relative difference between column and row spacing.
     static let axisTolerance = 0.02
 
@@ -58,10 +60,27 @@ public enum GridDetector {
 
         let peaks = localMaxima(correlation, in: minimumSpacing...searchLimit)
         guard let strongest = peaks.map({ correlation[$0] }).max(), strongest >= minimumStrength,
-              let fundamental = peaks.first(where: { correlation[$0] >= strongest * 0.85 })
+              let candidate = peaks.first(where: { correlation[$0] >= strongest * 0.85 })
         else { throw GridDetectionError.noGridFound(axis: axis) }
 
+        let fundamental = trueSquare(of: candidate, peaks: peaks, correlation: correlation)
         return refine(fundamental: fundamental, correlation: correlation)
+    }
+
+    /// The square that `lag` is a multiple of, when it is one. A grid line lands on whole analysis pixels, so at a
+    /// fractional spacing thin lines repeat their exact pattern only every two or three squares, and that repeat
+    /// outscores the square itself (#76). A half or a third of the lag that is still a strong peak is the square:
+    /// between the lines of a real square, nothing repeats that strongly.
+    static func trueSquare(of lag: Int, peaks: [Int], correlation: [Double]) -> Int {
+        for divisor in [3, 2] {
+            let target = Double(lag) / Double(divisor)
+            let near = peaks.filter { abs(Double($0) - target) <= 1.5 && $0 >= minimumSpacing }
+            if let peak = near.max(by: { correlation[$0] < correlation[$1] }),
+               correlation[peak] >= correlation[lag] * subSquareStrength {
+                return peak
+            }
+        }
+        return lag
     }
 
     /// Improve precision by locating the farthest clear multiple of the fundamental lag.
