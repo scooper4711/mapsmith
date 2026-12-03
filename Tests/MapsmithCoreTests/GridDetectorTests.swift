@@ -29,6 +29,18 @@ import Testing
         #expect(abs(try GridDetector.spacing(in: image) - 100) < 0.5)
     }
 
+    /// Faint lines between the grid's are part of the art, not the grid: the square stays the square.
+    @Test func keepsTheSquareWithFaintHalfSquareLines() throws {
+        let image = TestSupport.halfSquareGridImage(spacing: 100, inner: .init(gray: 0.6, dashed: false))
+        #expect(abs(try GridDetector.spacing(in: image) - 100) < 0.5)
+    }
+
+    @Test(arguments: [80.0, 100.0])
+    func keepsTheSquareWithDashedHalfSquareLines(spacing: Double) throws {
+        let image = TestSupport.halfSquareGridImage(spacing: spacing, inner: .init(gray: 0, dashed: true))
+        #expect(abs(try GridDetector.spacing(in: image) - spacing) < 0.5)
+    }
+
     @Test func blankImageHasNoGrid() {
         #expect(throws: GridDetectionError.self) {
             try GridDetector.spacing(in: TestSupport.blankImage(width: 800, height: 800))
