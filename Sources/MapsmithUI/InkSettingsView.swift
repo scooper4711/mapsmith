@@ -54,7 +54,10 @@ struct InkSettingsView: View {
     private func cartridgeRow(_ cartridge: Binding<InkCartridge>) -> some View {
         ViewThatFits(in: .horizontal) {
             HStack {
-                Text(cartridge.wrappedValue.name).frame(maxWidth: .infinity, alignment: .leading)
+                // A small ideal width lets the screen alone pick the layout, so a long name wraps in its column
+                // instead of sending only its own row to two lines.
+                Text(cartridge.wrappedValue.name)
+                    .frame(minWidth: 60, idealWidth: 60, maxWidth: .infinity, alignment: .leading)
                 inkPicker(cartridge).frame(width: 140)
                 yieldFields(cartridge)
             }
