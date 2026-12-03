@@ -33,6 +33,9 @@ public enum GridDetector {
     static let minimumSpacing = 8
     /// Autocorrelation peak (relative to lag 0) needed to accept a grid.
     static let minimumStrength = 0.1
+    /// How strong, against a longer repeat, the band at a half or a third of it must be to be the square: the same
+    /// bar as for any shorter repeat.
+    static let subSquareStrength = 0.85
     /// Maximum relative difference between column and row spacing.
     static let axisTolerance = 0.02
 
@@ -58,10 +61,34 @@ public enum GridDetector {
 
         let peaks = localMaxima(correlation, in: minimumSpacing...searchLimit)
         guard let strongest = peaks.map({ correlation[$0] }).max(), strongest >= minimumStrength,
-              let fundamental = peaks.first(where: { correlation[$0] >= strongest * 0.85 })
+              let candidate = peaks.first(where: { correlation[$0] >= strongest * 0.85 })
         else { throw GridDetectionError.noGridFound(axis: axis) }
 
+        let fundamental = trueSquare(of: candidate, peaks: peaks, correlation: correlation)
         return refine(fundamental: fundamental, correlation: correlation)
+    }
+
+    /// The square that `lag` is a multiple of, when it is one. A grid line lands on whole analysis pixels, so at a
+    /// fractional spacing thin lines repeat their exact pattern only every two or three squares, and that repeat
+    /// outscores the square, whose own peak is split over two lags (#76). A half or a third of the lag whose band
+    /// (a peak and its neighbors) is nearly as strong as the lag's is the square; lines drawn between a grid's
+    /// lines, solid or dashed, stay well below that.
+    static func trueSquare(of lag: Int, peaks: [Int], correlation: [Double]) -> Int {
+        for divisor in [3, 2] {
+            let target = Double(lag) / Double(divisor)
+            let near = peaks.filter { abs(Double($0) - target) <= 1.5 && $0 >= minimumSpacing }
+            if let peak = near.max(by: { band(correlation, at: $0) < band(correlation, at: $1) }),
+               band(correlation, at: peak) >= band(correlation, at: lag) * subSquareStrength {
+                return peak
+            }
+        }
+        return lag
+    }
+
+    /// The correlation at `lag` and its two neighbors: a square at a fractional spacing spreads its peak over two
+    /// lags.
+    static func band(_ correlation: [Double], at lag: Int) -> Double {
+        (max(1, lag - 1)...min(correlation.count - 1, lag + 1)).reduce(0) { $0 + max(0, correlation[$1]) }
     }
 
     /// Improve precision by locating the farthest clear multiple of the fundamental lag.

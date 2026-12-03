@@ -40,6 +40,34 @@ enum TestSupport {
         return context.makeImage()!
     }
 
+    /// Lines halfway between a grid's lines, as some maps draw: a gray (0 is black) and solid or dashed (a quarter
+    /// square on, half a square off).
+    struct HalfSquareLines {
+        var gray: CGFloat
+        var dashed: Bool
+    }
+
+    /// A 1500 x 1200 px grid of 3 px black lines every `spacing` px over noise, with `inner` lines halfway between.
+    static func halfSquareGridImage(spacing: CGFloat, inner: HalfSquareLines) -> CGImage {
+        let (width, height) = (1500, 1200)
+        let base = gridImage(width: width, height: height, spacing: spacing, lineWidth: 3, noise: true)
+        let context = bitmapContext(width: width, height: height)
+        context.draw(base, in: CGRect(x: 0, y: 0, width: width, height: height))
+        context.setFillColor(CGColor(gray: inner.gray, alpha: 1))
+        let dash = inner.dashed ? spacing / 4 : CGFloat(max(width, height))
+        var position = spacing / 2
+        while position < CGFloat(max(width, height)) {
+            var along: CGFloat = 0
+            while along < CGFloat(max(width, height)) {
+                context.fill(CGRect(x: position, y: along, width: 3, height: dash))
+                context.fill(CGRect(x: along, y: position, width: dash, height: 3))
+                along += inner.dashed ? 3 * dash : 2 * dash
+            }
+            position += spacing
+        }
+        return context.makeImage()!
+    }
+
     static func blankImage(width: Int, height: Int) -> CGImage {
         let context = bitmapContext(width: width, height: height)
         context.setFillColor(CGColor(gray: 1, alpha: 1))

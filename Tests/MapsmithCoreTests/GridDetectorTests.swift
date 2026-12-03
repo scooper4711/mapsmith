@@ -21,6 +21,26 @@ import Testing
         #expect(abs(try GridDetector.spacing(in: image) - 150.5) < 0.75)
     }
 
+    /// A Flip-Mat is 30 squares across, so analysis puts a square at 2000 / 30 = 66.67 px whatever the map's
+    /// resolution. Thin lines then fall on whole pixels in a pattern that repeats every third square (#76).
+    @Test(arguments: [1.0, 3.0])
+    func detectsFlipMatGridWithThinLines(lineWidth: Double) throws {
+        let image = TestSupport.gridImage(width: 3000, height: 2300, spacing: 100, lineWidth: lineWidth, noise: true)
+        #expect(abs(try GridDetector.spacing(in: image) - 100) < 0.5)
+    }
+
+    /// Faint lines between the grid's are part of the art, not the grid: the square stays the square.
+    @Test func keepsTheSquareWithFaintHalfSquareLines() throws {
+        let image = TestSupport.halfSquareGridImage(spacing: 100, inner: .init(gray: 0.6, dashed: false))
+        #expect(abs(try GridDetector.spacing(in: image) - 100) < 0.5)
+    }
+
+    @Test(arguments: [80.0, 100.0])
+    func keepsTheSquareWithDashedHalfSquareLines(spacing: Double) throws {
+        let image = TestSupport.halfSquareGridImage(spacing: spacing, inner: .init(gray: 0, dashed: true))
+        #expect(abs(try GridDetector.spacing(in: image) - spacing) < 0.5)
+    }
+
     @Test func blankImageHasNoGrid() {
         #expect(throws: GridDetectionError.self) {
             try GridDetector.spacing(in: TestSupport.blankImage(width: 800, height: 800))
