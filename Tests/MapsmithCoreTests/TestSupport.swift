@@ -40,7 +40,8 @@ enum TestSupport {
         return context.makeImage()!
     }
 
-    /// Lines halfway between a grid's lines, as some maps draw: a gray (0 is black) and solid or dashed.
+    /// Lines halfway between a grid's lines, as some maps draw: a gray (0 is black) and solid or dashed (a quarter
+    /// square on, half a square off).
     struct HalfSquareLines {
         var gray: CGFloat
         var dashed: Bool
@@ -60,7 +61,7 @@ enum TestSupport {
             while along < CGFloat(max(width, height)) {
                 context.fill(CGRect(x: position, y: along, width: 3, height: dash))
                 context.fill(CGRect(x: along, y: position, width: dash, height: 3))
-                along += 2 * dash
+                along += inner.dashed ? 3 * dash : 2 * dash
             }
             position += spacing
         }
