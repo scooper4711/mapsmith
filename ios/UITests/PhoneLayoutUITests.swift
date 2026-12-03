@@ -65,6 +65,24 @@ final class PhoneLayoutUITests: XCTestCase {
         XCTAssertFalse(secondMap.isHittable, "The list still covers the map")
     }
 
+    /// Each cartridge's row keeps its name and "pages" in view instead of squeezing them into a row several
+    /// lines tall (TestFlight feedback on build 189: "Too much whitespace").
+    func testInkPricesFitsTheScreen() {
+        app.launchArguments = ["-UITestSample"]
+        app.launch()
+        app.buttons["Ink Prices"].tap()
+
+        let black = app.staticTexts["Black"].firstMatch
+        XCTAssertTrue(black.waitForExistence(timeout: 10), app.debugDescription)
+        let pages = app.staticTexts.matching(identifier: "pages")
+        XCTAssertEqual(pages.count, 4, app.debugDescription)
+        for label in pages.allElementsBoundByIndex {
+            XCTAssertTrue(label.isHittable, "A \"pages\" label is out of view\n\(app.debugDescription)")
+        }
+        XCTAssertLessThan(black.frame.height, 44, "A cartridge's name wraps\n\(app.debugDescription)")
+        keepScreenshot("iPhone ink prices")
+    }
+
     /// Print is enabled once a map is loaded and cut into pages.
     private func waitForAMap() -> Bool {
         let print = app.buttons["Print"]

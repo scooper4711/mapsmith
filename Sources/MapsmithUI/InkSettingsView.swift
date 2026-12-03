@@ -49,30 +49,53 @@ struct InkSettingsView: View {
         .onChange(of: draft) { book.save(draft, for: printer) }
     }
 
+    /// One line where it fits (the Mac, the iPad); two on an iPhone, where one line squeezed the name to nothing
+    /// and made each row several lines tall.
     private func cartridgeRow(_ cartridge: Binding<InkCartridge>) -> some View {
-        HStack {
-            Text(cartridge.wrappedValue.name).frame(maxWidth: .infinity, alignment: .leading)
-            Picker("Ink", selection: cartridge.ink) {
-                ForEach(InkColor.allCases, id: \.self) { Text($0.title).tag($0) }
+        ViewThatFits(in: .horizontal) {
+            HStack {
+                Text(cartridge.wrappedValue.name).frame(maxWidth: .infinity, alignment: .leading)
+                inkPicker(cartridge).frame(width: 140)
+                yieldFields(cartridge)
             }
-            .labelsHidden()
-            .frame(width: 140)
-            .help("""
-                Which ink this cartridge supplies when pricing a map. Choose "Exclude from estimate" for a cartridge \
-                the map doesn't use, such as a photo black. It then needs no price or yield. This only affects \
-                the cost estimate, not what the printer does.
-                """)
-            TextField("Price", value: cartridge.price, format: .currency(code: Self.currencyCode))
-                .labelsHidden()
-                .multilineTextAlignment(.trailing)
-                .frame(width: 90)
-                .disabled(cartridge.wrappedValue.ink == .unused)
-            TextField("Pages", value: cartridge.ratedPages, format: .number)
-                .labelsHidden()
-                .multilineTextAlignment(.trailing)
-                .frame(width: 70)
-            Text("pages").foregroundStyle(.secondary)
+            VStack(alignment: .leading) {
+                HStack {
+                    Text(cartridge.wrappedValue.name)
+                    Spacer()
+                    inkPicker(cartridge)
+                }
+                HStack {
+                    Spacer()
+                    yieldFields(cartridge)
+                }
+            }
         }
+    }
+
+    private func inkPicker(_ cartridge: Binding<InkCartridge>) -> some View {
+        Picker("Ink", selection: cartridge.ink) {
+            ForEach(InkColor.allCases, id: \.self) { Text($0.title).tag($0) }
+        }
+        .labelsHidden()
+        .help("""
+            Which ink this cartridge supplies when pricing a map. Choose "Exclude from estimate" for a cartridge \
+            the map doesn't use, such as a photo black. It then needs no price or yield. This only affects \
+            the cost estimate, not what the printer does.
+            """)
+    }
+
+    @ViewBuilder
+    private func yieldFields(_ cartridge: Binding<InkCartridge>) -> some View {
+        TextField("Price", value: cartridge.price, format: .currency(code: Self.currencyCode))
+            .labelsHidden()
+            .multilineTextAlignment(.trailing)
+            .frame(width: 90)
+            .disabled(cartridge.wrappedValue.ink == .unused)
+        TextField("Pages", value: cartridge.ratedPages, format: .number)
+            .labelsHidden()
+            .multilineTextAlignment(.trailing)
+            .frame(width: 70)
+        Text("pages").foregroundStyle(.secondary)
     }
 
     private func loadDraft() {
