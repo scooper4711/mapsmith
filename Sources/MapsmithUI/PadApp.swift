@@ -12,10 +12,19 @@ public struct MapsmithApp: App {
 
     public init() {}
 
+    private static var colorScheme: ColorScheme? {
+        #if DEBUG
+        return UITestSample.colorScheme
+        #else
+        return nil
+        #endif
+    }
+
     public var body: some Scene {
         WindowGroup {
             PadRootView()
                 .environment(inkPrices)
+                .preferredColorScheme(Self.colorScheme)
         }
         .commands {
             PadCommands(clipboard: clipboard)
@@ -49,8 +58,9 @@ extension FocusedValues {
 struct PadRootView: View {
     @State private var model = AppModel()
     @State private var router = DocumentRouter()
-    @State private var scrollkeeper = ScrollkeeperBridge(configuration: .mapsmith, launcher: PadLauncher(),
-                                                         libraryFolder: ToolkitGroup.scrollkeeperFolder())
+    @State private var scrollkeeper = ScrollkeeperBridge(
+        configuration: .mapsmith, launcher: PadLauncher(scrollkeeperFolder: Self.scrollkeeperFolder),
+        libraryFolder: Self.scrollkeeperFolder)
     @State private var libraryChanges: LibraryChangeObserver?
     @State private var isChoosingFile = false
     @State private var isShowingScrollkeeper = false
@@ -58,6 +68,14 @@ struct PadRootView: View {
     @State private var isShowingAbout = false
     @Environment(InkPriceBook.self) private var inkPrices
     @Environment(\.scenePhase) private var scenePhase
+
+    /// Scrollkeeper's folder in the App Group, or in the UI tests a demo one.
+    private static var scrollkeeperFolder: URL? {
+        #if DEBUG
+        if let demo = UITestSample.scrollkeeperFolder { return demo }
+        #endif
+        return ToolkitGroup.scrollkeeperFolder()
+    }
 
     var body: some View {
         ContentView()
@@ -131,13 +149,16 @@ struct PadLauncher: ApplicationLauncher {
     // swiftlint:disable:next force_unwrapping
     private static let scrollkeeperURL = URL(string: "scrollkeeper://")!
 
+    /// Scrollkeeper's folder in the App Group, which it makes on its first launch.
+    let scrollkeeperFolder: URL?
+
     var takesRequests: Bool { false }
 
     /// Scrollkeeper's link, when it registers one, or else its folder in the App Group, which it makes on its
     /// first launch.
     func isInstalled(_ bundleIdentifier: String) -> Bool {
         if UIApplication.shared.canOpenURL(Self.scrollkeeperURL) { return true }
-        guard let folder = ToolkitGroup.scrollkeeperFolder() else { return false }
+        guard let folder = scrollkeeperFolder else { return false }
         return FileManager.default.fileExists(atPath: folder.path)
     }
 

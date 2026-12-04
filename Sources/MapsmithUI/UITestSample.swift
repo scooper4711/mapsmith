@@ -2,6 +2,7 @@
 import CoreGraphics
 import Foundation
 import ImageIO
+import SwiftUI
 import UniformTypeIdentifiers
 
 /// The maps the UI tests open, since the sample maps are copyrighted and the tests can't hand the app a file:
@@ -10,6 +11,12 @@ enum UITestSample {
     static let argument = "-UITestSample"
     static let pdfArgument = "-UITestSamplePDF"
     static let fileVariable = "UITestSampleFile"
+    /// A folder laid out like Scrollkeeper's in the App Group, for the store's screenshots: the unsigned simulator
+    /// build has no App Group.
+    static let scrollkeeperVariable = "UITestScrollkeeperFolder"
+    /// `dark` shows the app in dark mode, for the store's screenshots: the simulator's own appearance can't be set
+    /// from a UI test reliably.
+    static let appearanceVariable = "UITestAppearance"
     static let squarePixels = 100
 
     static func urlIfRequested() -> URL? {
@@ -20,6 +27,14 @@ enum UITestSample {
         let url = FileManager.default.temporaryDirectory.appending(path: "UI Test Map.png")
         guard let image = drawGrid(columns: 30, rows: 20), write(image, to: url) else { return nil }
         return url
+    }
+
+    static var scrollkeeperFolder: URL? {
+        ProcessInfo.processInfo.environment[scrollkeeperVariable].map { URL(fileURLWithPath: $0) }
+    }
+
+    static var colorScheme: ColorScheme? {
+        ProcessInfo.processInfo.environment[appearanceVariable] == "dark" ? .dark : nil
     }
 
     /// A map from outside the app, for the store's screenshots (`UITestSampleFile`).
