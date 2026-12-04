@@ -68,6 +68,10 @@ window, the iPad in a sheet. Covers load through ImageIO as `CGImage`.
   the first map of a newly opened file (R1.6). `PhoneLayoutUITests` covers it, with a two-page PDF the app
   draws for the launch argument `-UITestSamplePDF`; `make iphone-uitests` runs the UI tests on an iPhone
   simulator.
+- `StoreScreenshots` makes the App Store's pictures (skipped unless `SCREENSHOT_DIR` is set). `UITestSample` reads
+  two more variables for it, in DEBUG builds only, like the rest of it: `UITestScrollkeeperFolder`, a demo
+  Scrollkeeper folder in place of the App Group (the unsigned simulator build has none), and `UITestAppearance=dark`,
+  which sets dark mode at the root.
 
 ## About
 `AboutInfo.mapsmith` (MapsmithUI) holds the app's name, description and contact link; tabletop-kit's `AppNotices`
