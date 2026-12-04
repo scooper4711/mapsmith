@@ -27,7 +27,9 @@ final class PrintSetup {
         self.defaults = defaults
         paper = defaults.string(forKey: Key.paper).flatMap(PaperChoice.init(rawValue:))
             ?? .regionalDefault(regionCode: Locale.current.region?.identifier)
-        marginInches = defaults.object(forKey: Key.margin) as? Double ?? Double(PaperChoice.defaultMarginInches)
+        // double(forKey:) also reads a number given as text, as a launch argument is.
+        marginInches = defaults.object(forKey: Key.margin) == nil
+            ? Double(PaperChoice.defaultMarginInches) : defaults.double(forKey: Key.margin)
         printerName = defaults.string(forKey: Key.printer) ?? ""
         printerURL = defaults.url(forKey: Key.printerURL)
     }
