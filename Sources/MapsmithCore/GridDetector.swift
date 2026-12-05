@@ -31,26 +31,34 @@ public enum GridDetector {
     static let analysisSize = 2000
     /// Smallest spacing considered, in analysis pixels.
     static let minimumSpacing = 8
-    /// Autocorrelation peak (relative to lag 0) needed to accept a grid.
-    static let minimumStrength = 0.1
     /// How strong, against a longer repeat, the band at a half or a third of it must be to be the square: the same
     /// bar as for any shorter repeat.
     static let subSquareStrength = 0.85
     /// Maximum relative difference between column and row spacing.
     static let axisTolerance = 0.02
-    /// Most a single pixel step counts toward an edge profile on the second try. Some grids are faint lines between
-    /// dark walls, and uncapped, a few walls outweigh the whole grid. Capping isn't the first try because it also
-    /// lifts faint lines drawn between the grid's to the grid's strength.
-    static let fallbackEdgeCap = 32
+
+    /// How one try at the grid reads the image: the most a single pixel step counts toward an edge profile, and the
+    /// autocorrelation peak (relative to lag 0) needed on each axis to accept a grid.
+    struct Attempt {
+        let edgeCap: Int
+        let minimumStrength: Double
+
+        static let normal = Attempt(edgeCap: .max, minimumStrength: 0.1)
+        /// The second try, for faint lines between dark walls, where uncapped a few walls outweigh the whole grid.
+        /// Capping isn't the first try because it also lifts faint lines drawn between the grid's to the grid's
+        /// strength. It brings walls and texture up too, so it needs a stronger repeat: The Sleeping Lantern's
+        /// page 6 reaches 0.32 on its weaker axis, false grids in texture and walls under 0.22.
+        static let faintGrid = Attempt(edgeCap: 32, minimumStrength: 0.25)
+    }
 
     /// Grid spacing in pixels of `image`.
     public static func spacing(in image: CGImage) throws -> CGFloat {
         let scale = min(1, CGFloat(analysisSize) / CGFloat(max(image.width, image.height)))
         let gray = try GrayImage(image: image, scale: scale)
         do {
-            return try spacing(of: gray, edgeCap: .max) / scale
+            return try spacing(of: gray, attempt: .normal) / scale
         } catch {
-            guard let faintGrid = try? spacing(of: gray, edgeCap: fallbackEdgeCap) else { throw error }
+            guard let faintGrid = try? spacing(of: gray, attempt: .faintGrid) else { throw error }
             return faintGrid / scale
         }
     }
@@ -61,14 +69,18 @@ public enum GridDetector {
         let scale = min(1, CGFloat(analysisSize) / CGFloat(max(image.width, image.height)))
         let gray = try GrayImage(image: image, scale: scale)
         let period = spacing * scale
-        return CGPoint(x: phase(of: gray.columnEdgeProfile(cap: fallbackEdgeCap), period: period) / scale,
-                       y: phase(of: gray.rowEdgeProfile(cap: fallbackEdgeCap), period: period) / scale)
+        let cap = Attempt.faintGrid.edgeCap
+        return CGPoint(x: phase(of: gray.columnEdgeProfile(cap: cap), period: period) / scale,
+                       y: phase(of: gray.rowEdgeProfile(cap: cap), period: period) / scale)
     }
 
-    /// Grid spacing of `gray` in analysis pixels, counting each pixel step as at most `edgeCap`.
-    static func spacing(of gray: GrayImage, edgeCap: Int) throws -> CGFloat {
-        let columnSpacing = try period(of: gray.columnEdgeProfile(cap: edgeCap), axis: "vertical")
-        let rowSpacing = try period(of: gray.rowEdgeProfile(cap: edgeCap), axis: "horizontal")
+    /// Grid spacing of `gray` in analysis pixels, read as `attempt` says.
+    static func spacing(of gray: GrayImage, attempt: Attempt) throws -> CGFloat {
+        let bar = attempt.minimumStrength
+        let columnSpacing = try period(of: gray.columnEdgeProfile(cap: attempt.edgeCap), axis: "vertical",
+                                       minimumStrength: bar)
+        let rowSpacing = try period(of: gray.rowEdgeProfile(cap: attempt.edgeCap), axis: "horizontal",
+                                    minimumStrength: bar)
         guard abs(columnSpacing - rowSpacing) / max(columnSpacing, rowSpacing) <= axisTolerance else {
             let scale = gray.scale
             throw GridDetectionError.axesDisagree(horizontal: columnSpacing / scale, vertical: rowSpacing / scale)
@@ -76,8 +88,10 @@ public enum GridDetector {
         return (columnSpacing + rowSpacing) / 2
     }
 
-    /// Dominant repeat distance of `profile`, refined to sub-pixel precision.
-    static func period(of profile: [Double], axis: String) throws -> CGFloat {
+    /// Dominant repeat distance of `profile`, refined to sub-pixel precision; there must be a repeat at least
+    /// `minimumStrength` strong. The axis only names the error.
+    static func period(of profile: [Double], axis: String,
+                       minimumStrength: Double = Attempt.normal.minimumStrength) throws -> CGFloat {
         let signal = highPass(profile, radius: 8)
         let correlation = autocorrelation(signal, maximumLag: signal.count / 2)
         let searchLimit = signal.count / 4  // require at least four repeats

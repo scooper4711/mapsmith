@@ -102,6 +102,26 @@ enum TestSupport {
         return context.makeImage()!
     }
 
+    /// Busy art with a few dark walls and no grid lines, the same for the same `seed`. The walls' thickness varies:
+    /// walls all of one thickness repeat their two edges at that distance, which both tries take for a grid.
+    static func gridlessDungeonImage(seed: UInt64) -> CGImage {
+        let (width, height) = (2184, 1512)
+        let context = bitmapContext(width: width, height: height)
+        context.setFillColor(CGColor(gray: 0.72, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        var generator = SeededGenerator(seed: seed)
+        drawNoise(context, width: width, height: height, using: &generator)
+        context.setFillColor(CGColor(gray: 0.15, alpha: 1))
+        for _ in 0..<8 {
+            let wall = CGRect(x: .random(in: 0...CGFloat(width - 400), using: &generator),
+                              y: .random(in: 0...CGFloat(height - 400), using: &generator),
+                              width: .random(in: 150...400, using: &generator),
+                              height: .random(in: 150...400, using: &generator))
+            context.stroke(wall, width: .random(in: 6...40, using: &generator))
+        }
+        return context.makeImage()!
+    }
+
     static func blankImage(width: Int, height: Int) -> CGImage {
         let context = bitmapContext(width: width, height: height)
         context.setFillColor(CGColor(gray: 1, alpha: 1))
@@ -117,6 +137,11 @@ enum TestSupport {
     /// Random grey blobs, so detection has to find the grid through busy "art".
     static func drawNoise(_ context: CGContext, width: Int, height: Int) {
         var generator = SystemRandomNumberGenerator()
+        drawNoise(context, width: width, height: height, using: &generator)
+    }
+
+    static func drawNoise(_ context: CGContext, width: Int, height: Int,
+                          using generator: inout some RandomNumberGenerator) {
         for _ in 0..<400 {
             let gray = CGFloat.random(in: 0.3...0.9, using: &generator)
             context.setFillColor(CGColor(gray: gray, alpha: 1))
@@ -146,4 +171,19 @@ enum TestSupport {
         paperSize: CGSize(width: 612, height: 792),
         imageableRect: CGRect(x: 18, y: 18, width: 576, height: 756)  // 8 × 10.5 in
     )
+}
+
+/// The same random numbers for the same seed (SplitMix64), for test images that must not change between runs.
+struct SeededGenerator: RandomNumberGenerator {
+    private var state: UInt64
+
+    init(seed: UInt64) { state = seed }
+
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var value = state
+        value = (value ^ (value >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        value = (value ^ (value >> 27)) &* 0x94D0_49BB_1331_11EB
+        return value ^ (value >> 31)
+    }
 }
