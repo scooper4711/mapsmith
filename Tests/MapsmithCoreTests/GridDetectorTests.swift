@@ -58,6 +58,13 @@ import Testing
         #expect(abs(origin.y - 29) <= 2)
     }
 
+    /// A typed scale can be any size; a square larger than the map has no line to line up with.
+    @Test(arguments: [5000.0, 85_000_000.0, 1e300, .infinity, 0.5])
+    func placesAnOutOfRangeSquareAtTheCorner(spacing: Double) throws {
+        let image = TestSupport.gridImage(width: 800, height: 600, spacing: 80)
+        #expect(try GridDetector.origin(in: image, spacing: spacing) == .zero)
+    }
+
     @Test func blankImageHasNoGrid() {
         #expect(throws: GridDetectionError.self) {
             try GridDetector.spacing(in: TestSupport.blankImage(width: 800, height: 800))

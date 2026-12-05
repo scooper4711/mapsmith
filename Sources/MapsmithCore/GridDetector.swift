@@ -116,8 +116,10 @@ public enum GridDetector {
     }
 
     /// Where in each repeat of `period` the edges of `profile` gather most: each edge is folded into one of a
-    /// period's whole pixels, and the busiest is the lines' offset.
+    /// period's whole pixels, and the busiest is the lines' offset. Zero for a period under a pixel or longer than
+    /// the profile, which has no line to line up with (and a typed scale can be any size).
     static func phase(of profile: [Double], period: CGFloat) -> CGFloat {
+        guard period.isFinite, period >= 1, period < CGFloat(profile.count) else { return 0 }
         let binCount = max(1, Int(period.rounded()))
         var bins = [Double](repeating: 0, count: binCount)
         for (index, value) in highPass(profile, radius: 8).enumerated() where value > 0 {
