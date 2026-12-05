@@ -5,22 +5,11 @@ import SwiftUI
 /// Shows the grid check over the map for as long as it is held down.
 struct GridCheckButton: View {
     @Environment(AppModel.self) private var model
-    #if os(iOS)
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    #endif
+    /// Where the settings are a sheet over the map, holding the button would hide the squares it draws.
+    @Environment(\.settingsAreBesideTheMap) private var isBesideTheMap
 
     var body: some View {
         if isBesideTheMap { button }
-    }
-
-    /// Whether the settings are shown beside the map. At a compact width (an iPhone, a narrow iPad window) the
-    /// inspector is a sheet over the map, which would hide the squares while the button is held.
-    private var isBesideTheMap: Bool {
-        #if os(iOS)
-        horizontalSizeClass == .regular
-        #else
-        true
-        #endif
     }
 
     private var button: some View {

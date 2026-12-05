@@ -77,6 +77,8 @@ final class LayoutUITests: XCTestCase {
         for action in ["Open", "Export PDF", "Print", "Ink Prices"] {
             XCTAssertTrue(app.buttons[action].isHittable, "No \(action) button in the toolbar")
         }
+        // The grid check sits beside Pixels per square, with the map in view.
+        XCTAssertTrue(app.descendants(matching: .any)["gridCheck"].isHittable, app.debugDescription)
         // Every page is on screen, none under the inspector.
         let lastPage = app.staticTexts["8"]
         XCTAssertTrue(lastPage.exists && lastPage.isHittable, app.debugDescription)

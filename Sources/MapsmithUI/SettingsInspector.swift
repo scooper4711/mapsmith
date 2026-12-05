@@ -15,12 +15,10 @@ struct SettingsInspector: View {
                 if model.loadedMap != nil {
                     LabeledContent("Image size", value: pixels(model.mapPixelSize))
                 }
-                // On the number's baseline: the Mac wraps the title to two lines and puts the number on the first.
-                HStack(alignment: .firstTextBaseline) {
-                    DeferredNumberField(title: "Pixels per square", value: model.manualPixelsPerInch,
-                                        prompt: detectedScale) { model.setScale($0.map(ScaleEntry.pixelsPerSquare)) }
-                    GridCheckButton()
-                }
+                DeferredNumberField(title: "Pixels per square", value: model.manualPixelsPerInch,
+                                    prompt: detectedScale,
+                                    commit: { model.setScale($0.map(ScaleEntry.pixelsPerSquare)) },
+                                    accessory: { GridCheckButton() })
                 if model.loadedMap != nil { squareFields }
                 if model.manualPixelsPerInch != nil {
                     Button("Use Detected Scale") { model.manualPixelsPerInch = nil }

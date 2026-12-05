@@ -33,6 +33,19 @@ final class PhoneLayoutUITests: XCTestCase {
         keepScreenshot("iPhone map")
     }
 
+    /// The settings are a sheet over the map, which would hide the grid check's squares: no button for it.
+    func testTheSettingsHaveNoGridCheck() {
+        app.launchArguments = ["-UITestSample"]
+        app.launch()
+        XCTAssertTrue(waitForAMap(), app.debugDescription)
+        app.buttons["Settings"].firstMatch.tap()
+
+        let detected = app.staticTexts["Grid detected: 100.0 px per square"]
+        XCTAssertTrue(detected.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertFalse(app.descendants(matching: .any)["gridCheck"].exists, app.debugDescription)
+        keepScreenshot("iPhone settings")
+    }
+
     func testAFileOfSeveralMapsOpensOnItsFirst() {
         app.launchArguments = ["-UITestSamplePDF"]
         app.launch()
