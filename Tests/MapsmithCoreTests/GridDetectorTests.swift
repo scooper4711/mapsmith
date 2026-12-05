@@ -48,6 +48,16 @@ import Testing
         #expect(abs(try GridDetector.spacing(in: image) - 84) < 0.5)
     }
 
+    /// Cropped 30 px from the left and 50 px from the top, a grid of 2 px lines every 80 px has their middles 51 px
+    /// and 29 px in. Either edge of a line may win, so allow a line's width.
+    @Test func findsWhereTheGridLies() throws {
+        let grid = TestSupport.gridImage(width: 1600, height: 1200, spacing: 80, lineWidth: 2, noise: true)
+        let image = try #require(grid.cropping(to: CGRect(x: 30, y: 50, width: 1400, height: 1000)))
+        let origin = try GridDetector.origin(in: image, spacing: 80)
+        #expect(abs(origin.x - 51) <= 2)
+        #expect(abs(origin.y - 29) <= 2)
+    }
+
     @Test func blankImageHasNoGrid() {
         #expect(throws: GridDetectionError.self) {
             try GridDetector.spacing(in: TestSupport.blankImage(width: 800, height: 800))

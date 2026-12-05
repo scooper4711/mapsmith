@@ -55,6 +55,16 @@ public enum GridDetector {
         }
     }
 
+    /// Where a grid of `spacing` pixels lies in `image`: the distance of a column line from the left edge and of a
+    /// row line from the top, each less than `spacing`.
+    public static func origin(in image: CGImage, spacing: CGFloat) throws -> CGPoint {
+        let scale = min(1, CGFloat(analysisSize) / CGFloat(max(image.width, image.height)))
+        let gray = try GrayImage(image: image, scale: scale)
+        let period = spacing * scale
+        return CGPoint(x: phase(of: gray.columnEdgeProfile(cap: fallbackEdgeCap), period: period) / scale,
+                       y: phase(of: gray.rowEdgeProfile(cap: fallbackEdgeCap), period: period) / scale)
+    }
+
     /// Grid spacing of `gray` in analysis pixels, counting each pixel step as at most `edgeCap`.
     static func spacing(of gray: GrayImage, edgeCap: Int) throws -> CGFloat {
         let columnSpacing = try period(of: gray.columnEdgeProfile(cap: edgeCap), axis: "vertical")
@@ -103,6 +113,20 @@ public enum GridDetector {
     /// lags.
     static func band(_ correlation: [Double], at lag: Int) -> Double {
         (max(1, lag - 1)...min(correlation.count - 1, lag + 1)).reduce(0) { $0 + max(0, correlation[$1]) }
+    }
+
+    /// Where in each repeat of `period` the edges of `profile` gather most: each edge is folded into one of a
+    /// period's whole pixels, and the busiest is the lines' offset.
+    static func phase(of profile: [Double], period: CGFloat) -> CGFloat {
+        let binCount = max(1, Int(period.rounded()))
+        var bins = [Double](repeating: 0, count: binCount)
+        for (index, value) in highPass(profile, radius: 8).enumerated() where value > 0 {
+            // The edge at `index` lies between pixels `index` and `index + 1`.
+            let position = (CGFloat(index) + 1).truncatingRemainder(dividingBy: period)
+            bins[min(binCount - 1, Int(position / period * CGFloat(binCount)))] += value
+        }
+        let busiest = bins.indices.max { bins[$0] < bins[$1] } ?? 0
+        return (CGFloat(busiest) + 0.5) * period / CGFloat(binCount)
     }
 
     /// Improve precision by locating the farthest clear multiple of the fundamental lag.
