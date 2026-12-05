@@ -4,6 +4,8 @@ import SwiftUI
 /// such as 150 isn't acted on at 1 and 15 along the way.
 struct DeferredNumberField: View {
     static let pause = Duration.milliseconds(600)
+    /// Decimals shown.
+    static let fractionDigits = 2
 
     let title: String
     /// The value set elsewhere; nil shows the prompt.
@@ -14,19 +16,29 @@ struct DeferredNumberField: View {
 
     var body: some View {
         LabeledNumberField(title: title) {
-            TextField(title, value: $draft, format: .number.precision(.fractionLength(0...2)), prompt: Text(prompt))
+            TextField(title, value: $draft, format: .number.precision(.fractionLength(0...Self.fractionDigits)),
+                      prompt: Text(prompt))
         }
             .onSubmit { commitDraft() }
             .onChange(of: value, initial: true) { draft = value }
             .task(id: draft) {
-                guard draft != value else { return }
+                guard !Self.showSame(draft, value) else { return }
                 try? await Task.sleep(for: Self.pause)
                 if !Task.isCancelled { commitDraft() }
             }
     }
 
     private func commitDraft() {
-        if draft != value { commit(draft) }
+        if !Self.showSame(draft, value) { commit(draft) }
+    }
+
+    /// Whether two values look the same in the field. Focus passing through a field writes back the number as
+    /// shown, and that rounding isn't an edit: 2184 px at 85 px a square shows 25.69 squares, which taken as typed
+    /// would make the scale 85.01.
+    static func showSame(_ first: Double?, _ second: Double?) -> Bool {
+        guard let first, let second else { return first == nil && second == nil }
+        let factor = pow(10, Double(fractionDigits))
+        return (first * factor).rounded() == (second * factor).rounded()
     }
 }
 

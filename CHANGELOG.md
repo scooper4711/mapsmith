@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The grid of a map 30 squares across, such as a Flip-Mat with thin grid lines, is found instead of being taken for squares two or three times too big
 - On the Mac, the printer and paper chosen in Page Setup are remembered the next time Mapsmith opens
 - The grid of a map with faint grid lines between dark walls is found
+- A typed scale such as 85 px per square stays 85 instead of turning into 85.01 when you leave the field
 
 ## [2.1.0] - 2026-11-21
 
