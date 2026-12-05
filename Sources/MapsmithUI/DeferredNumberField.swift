@@ -34,7 +34,8 @@ struct DeferredNumberField: View {
 
     /// Whether two values look the same in the field. Focus passing through a field writes back the number as
     /// shown, and that rounding isn't an edit: 2184 px at 85 px a square shows 25.69 squares, which taken as typed
-    /// would make the scale 85.01.
+    /// would make the scale 85.01. The price: retyping what the field shows doesn't change the value behind it
+    /// (85.004 shows as 85 and stays 85.004), which at under 0.005 px a square makes no difference to a print.
     static func showSame(_ first: Double?, _ second: Double?) -> Bool {
         guard let first, let second else { return first == nil && second == nil }
         let factor = pow(10, Double(fractionDigits))

@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - On an iPhone, a file of several maps opens on its first map, with the list of maps a tap away
-- Hold the grid button beside Pixels per square to draw red squares of that size over the map and check the scale
+- On the Mac and the iPad, hold the grid button beside Pixels per square to draw red squares of that size over the map and check the scale
 
 ### Fixed
 - The printer picker now appears on the iPad, from the settings and from Ink Prices
