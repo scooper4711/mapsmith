@@ -41,6 +41,13 @@ import Testing
         #expect(abs(try GridDetector.spacing(in: image) - spacing) < 0.5)
     }
 
+    /// Faint grid lines only inside rooms, whose dark walls stand at a few places: uncapped edges find the walls'
+    /// repeat on one axis, so the capped second try has to find the grid.
+    @Test func detectsFaintGridBetweenDarkWalls() throws {
+        let image = TestSupport.faintGridDungeonImage(spacing: 84)
+        #expect(abs(try GridDetector.spacing(in: image) - 84) < 0.5)
+    }
+
     @Test func blankImageHasNoGrid() {
         #expect(throws: GridDetectionError.self) {
             try GridDetector.spacing(in: TestSupport.blankImage(width: 800, height: 800))

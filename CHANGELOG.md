@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On an iPhone, Ink Prices shows each cartridge on two compact lines instead of tall rows that hid its name
 - The grid of a map 30 squares across, such as a Flip-Mat with thin grid lines, is found instead of being taken for squares two or three times too big
 - On the Mac, the printer and paper chosen in Page Setup are remembered the next time Mapsmith opens
+- The grid of a map with faint grid lines between dark walls is found
 
 ## [2.1.0] - 2026-11-21
 

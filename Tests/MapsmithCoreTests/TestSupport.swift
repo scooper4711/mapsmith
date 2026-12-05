@@ -68,6 +68,40 @@ enum TestSupport {
         return context.makeImage()!
     }
 
+    /// A dungeon on a dark ground: light rooms with 12 px dark walls around them, and a faint 1 px grid every
+    /// `spacing` px drawn only inside the rooms, as on The Sleeping Lantern's page 6.
+    static func faintGridDungeonImage(spacing: CGFloat) -> CGImage {
+        let (width, height) = (2184, 1512)
+        let context = bitmapContext(width: width, height: height)
+        context.setFillColor(CGColor(gray: 0.1, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        // Rooms in squares.
+        let rooms = [
+            CGRect(x: 1, y: 7, width: 5, height: 4), CGRect(x: 6, y: 8, width: 3, height: 2),
+            CGRect(x: 9, y: 2, width: 6, height: 8), CGRect(x: 15, y: 8, width: 3, height: 2),
+            CGRect(x: 18, y: 5, width: 7, height: 6), CGRect(x: 20, y: 11, width: 2, height: 3),
+            CGRect(x: 17, y: 14, width: 8, height: 2), CGRect(x: 11, y: 0, width: 2, height: 2),
+            CGRect(x: 8, y: 15, width: 4, height: 1)
+        ]
+        for squares in rooms {
+            let room = CGRect(x: squares.minX * spacing + 7, y: squares.minY * spacing + 5,
+                              width: squares.width * spacing, height: squares.height * spacing)
+            context.setFillColor(CGColor(gray: 0.15, alpha: 1))
+            context.fill(room.insetBy(dx: -12, dy: -12))
+            context.setFillColor(CGColor(gray: 0.72, alpha: 1))
+            context.fill(room)
+            context.setFillColor(CGColor(gray: 0.64, alpha: 1))
+            for line in 1..<Int(squares.width) {
+                let x = room.minX + CGFloat(line) * spacing
+                context.fill(CGRect(x: x, y: room.minY, width: 1, height: room.height))
+            }
+            for line in 1..<Int(squares.height) {
+                context.fill(CGRect(x: room.minX, y: room.minY + CGFloat(line) * spacing, width: room.width, height: 1))
+            }
+        }
+        return context.makeImage()!
+    }
+
     static func blankImage(width: Int, height: Int) -> CGImage {
         let context = bitmapContext(width: width, height: height)
         context.setFillColor(CGColor(gray: 1, alpha: 1))
