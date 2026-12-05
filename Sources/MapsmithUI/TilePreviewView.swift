@@ -5,6 +5,8 @@ import SwiftUI
 struct TilePreviewView: View {
     @Environment(AppModel.self) private var model
     @State private var rotatedPreview: (source: CGImage, rotated: CGImage)?
+    /// The grid check's squares, and the image, scale and size they were found for.
+    @State private var gridCheck: (key: GridCheckKey, layout: GridCheckLayout)?
 
     var body: some View {
         if let preview = model.preview, let plan = model.plan {
@@ -14,6 +16,10 @@ struct TilePreviewView: View {
                 ZStack(alignment: .topLeading) {
                     Image(decorative: image, scale: 1).resizable().frame(width: fitted.width, height: fitted.height)
                     TileOverlay(plan: plan, size: fitted)
+                    if model.showsGridCheck {
+                        GridCheckOverlay(layout: gridCheckLayout(image: image, plan: plan, size: fitted))
+                            .frame(width: fitted.width, height: fitted.height)
+                    }
                 }
                 .frame(width: fitted.width, height: fitted.height)
                 .shadow(radius: 4)
@@ -47,10 +53,26 @@ struct TilePreviewView: View {
         return turned
     }
 
+    /// The grid check's squares, found again only when the image, the scale or the shown size changed.
+    private func gridCheckLayout(image: CGImage, plan: TilePlan, size: CGSize) -> GridCheckLayout {
+        let key = GridCheckKey(image: ObjectIdentifier(image), pixelsPerInch: plan.pixelsPerInch, size: size)
+        if let cached = gridCheck, cached.key == key { return cached.layout }
+        let layout = GridCheckLayout(image: image, plan: plan, size: size)
+        DispatchQueue.main.async { gridCheck = (key, layout) }
+        return layout
+    }
+
     private func fittedSize(_ size: CGSize, in bounds: CGSize) -> CGSize {
         let factor = min(bounds.width / size.width, bounds.height / size.height)
         return CGSize(width: size.width * factor, height: size.height * factor)
     }
+}
+
+/// What the grid check's squares depend on.
+private struct GridCheckKey: Equatable {
+    let image: ObjectIdentifier
+    let pixelsPerInch: CGFloat
+    let size: CGSize
 }
 
 /// Outlines and numbers each printer page over the map; shades trimmed edges.

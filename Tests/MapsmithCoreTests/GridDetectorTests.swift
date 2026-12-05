@@ -41,6 +41,42 @@ import Testing
         #expect(abs(try GridDetector.spacing(in: image) - spacing) < 0.5)
     }
 
+    /// Faint grid lines only inside rooms, whose dark walls stand at a few places: uncapped edges find the walls'
+    /// repeat on one axis, so the capped second try has to find the grid.
+    @Test func detectsFaintGridBetweenDarkWalls() throws {
+        let image = TestSupport.faintGridDungeonImage(spacing: 84)
+        #expect(abs(try GridDetector.spacing(in: image) - 84) < 0.5)
+    }
+
+    /// Cropped 30 px from the left and 50 px from the top, a grid of 2 px lines every 80 px has their middles 51 px
+    /// and 29 px in. Either edge of a line may win, so allow a line's width.
+    @Test func findsWhereTheGridLies() throws {
+        let grid = TestSupport.gridImage(width: 1600, height: 1200, spacing: 80, lineWidth: 2, noise: true)
+        let image = try #require(grid.cropping(to: CGRect(x: 30, y: 50, width: 1400, height: 1000)))
+        let origin = try GridDetector.origin(in: image, spacing: 80)
+        #expect(abs(origin.x - 51) <= 2)
+        #expect(abs(origin.y - 29) <= 2)
+    }
+
+    /// A typed scale can be any size; a square larger than the map has no line to line up with.
+    @Test(arguments: [5000.0, 85_000_000.0, 1e300, .infinity, 0.5])
+    func placesAnOutOfRangeSquareAtTheCorner(spacing: Double) throws {
+        let image = TestSupport.gridImage(width: 800, height: 600, spacing: 80)
+        #expect(try GridDetector.origin(in: image, spacing: spacing) == .zero)
+    }
+
+    /// Without grid lines, flattening the strong edges on the second try must not turn texture and walls into a grid:
+    /// a refusal asks for the scale, a false grid prints at a wrong one. The first try alone is fooled by some of these
+    /// maps already, so this checks the second try.
+    @Test(arguments: UInt64(1)...20)
+    func faintGridTryRefusesTextureAndWalls(seed: UInt64) throws {
+        let image = TestSupport.gridlessDungeonImage(seed: seed)
+        let gray = try GrayImage(image: image, scale: CGFloat(GridDetector.analysisSize) / CGFloat(image.width))
+        #expect(throws: GridDetectionError.self) {
+            try GridDetector.spacing(of: gray, attempt: .faintGrid)
+        }
+    }
+
     @Test func blankImageHasNoGrid() {
         #expect(throws: GridDetectionError.self) {
             try GridDetector.spacing(in: TestSupport.blankImage(width: 800, height: 800))

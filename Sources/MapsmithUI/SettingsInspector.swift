@@ -16,7 +16,9 @@ struct SettingsInspector: View {
                     LabeledContent("Image size", value: pixels(model.mapPixelSize))
                 }
                 DeferredNumberField(title: "Pixels per square", value: model.manualPixelsPerInch,
-                                    prompt: detectedScale) { model.setScale($0.map(ScaleEntry.pixelsPerSquare)) }
+                                    prompt: detectedScale,
+                                    commit: { model.setScale($0.map(ScaleEntry.pixelsPerSquare)) },
+                                    accessory: { GridCheckButton() })
                 if model.loadedMap != nil { squareFields }
                 if model.manualPixelsPerInch != nil {
                     Button("Use Detected Scale") { model.manualPixelsPerInch = nil }

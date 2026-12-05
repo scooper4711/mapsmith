@@ -34,6 +34,8 @@ final class AppModel {
     /// User-entered pixels per inch; overrides detection when set.
     var manualPixelsPerInch: Double?
     var minimumSliverInches: Double = 1
+    /// Whether red squares of the scale's size are drawn over the map, while the grid check is held down.
+    var showsGridCheck = false
 
     /// The paper and printer the tiles are planned for (Page Setup on the Mac, the paper picker on the iPad).
     let printSetup = PrintSetup()

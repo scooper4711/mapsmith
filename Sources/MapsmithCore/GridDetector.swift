@@ -31,29 +31,67 @@ public enum GridDetector {
     static let analysisSize = 2000
     /// Smallest spacing considered, in analysis pixels.
     static let minimumSpacing = 8
-    /// Autocorrelation peak (relative to lag 0) needed to accept a grid.
-    static let minimumStrength = 0.1
     /// How strong, against a longer repeat, the band at a half or a third of it must be to be the square: the same
     /// bar as for any shorter repeat.
     static let subSquareStrength = 0.85
     /// Maximum relative difference between column and row spacing.
     static let axisTolerance = 0.02
 
+    /// How one try at the grid reads the image: the most a single pixel step counts toward an edge profile, and the
+    /// autocorrelation peak (relative to lag 0) needed on each axis to accept a grid.
+    struct Attempt {
+        let edgeCap: Int
+        let minimumStrength: Double
+
+        static let normal = Attempt(edgeCap: .max, minimumStrength: 0.1)
+        /// The second try, for faint lines between dark walls, where uncapped a few walls outweigh the whole grid.
+        /// Capping isn't the first try because it also lifts faint lines drawn between the grid's to the grid's
+        /// strength. It brings walls and texture up too, so it needs a stronger repeat: The Sleeping Lantern's
+        /// page 6 reaches 0.32 on its weaker axis, false grids in texture and walls under 0.22.
+        static let faintGrid = Attempt(edgeCap: 32, minimumStrength: 0.25)
+    }
+
     /// Grid spacing in pixels of `image`.
     public static func spacing(in image: CGImage) throws -> CGFloat {
         let scale = min(1, CGFloat(analysisSize) / CGFloat(max(image.width, image.height)))
         let gray = try GrayImage(image: image, scale: scale)
-
-        let columnSpacing = try period(of: gray.columnEdgeProfile(), axis: "vertical")
-        let rowSpacing = try period(of: gray.rowEdgeProfile(), axis: "horizontal")
-        guard abs(columnSpacing - rowSpacing) / max(columnSpacing, rowSpacing) <= axisTolerance else {
-            throw GridDetectionError.axesDisagree(horizontal: columnSpacing / scale, vertical: rowSpacing / scale)
+        do {
+            return try spacing(of: gray, attempt: .normal) / scale
+        } catch {
+            guard let faintGrid = try? spacing(of: gray, attempt: .faintGrid) else { throw error }
+            return faintGrid / scale
         }
-        return (columnSpacing + rowSpacing) / 2 / scale
     }
 
-    /// Dominant repeat distance of `profile`, refined to sub-pixel precision.
-    static func period(of profile: [Double], axis: String) throws -> CGFloat {
+    /// Where a grid of `spacing` pixels lies in `image`: the distance of a column line from the left edge and of a
+    /// row line from the top, each less than `spacing`.
+    public static func origin(in image: CGImage, spacing: CGFloat) throws -> CGPoint {
+        let scale = min(1, CGFloat(analysisSize) / CGFloat(max(image.width, image.height)))
+        let gray = try GrayImage(image: image, scale: scale)
+        let period = spacing * scale
+        let cap = Attempt.faintGrid.edgeCap
+        return CGPoint(x: phase(of: gray.columnEdgeProfile(cap: cap), period: period) / scale,
+                       y: phase(of: gray.rowEdgeProfile(cap: cap), period: period) / scale)
+    }
+
+    /// Grid spacing of `gray` in analysis pixels, read as `attempt` says.
+    static func spacing(of gray: GrayImage, attempt: Attempt) throws -> CGFloat {
+        let bar = attempt.minimumStrength
+        let columnSpacing = try period(of: gray.columnEdgeProfile(cap: attempt.edgeCap), axis: "vertical",
+                                       minimumStrength: bar)
+        let rowSpacing = try period(of: gray.rowEdgeProfile(cap: attempt.edgeCap), axis: "horizontal",
+                                    minimumStrength: bar)
+        guard abs(columnSpacing - rowSpacing) / max(columnSpacing, rowSpacing) <= axisTolerance else {
+            let scale = gray.scale
+            throw GridDetectionError.axesDisagree(horizontal: columnSpacing / scale, vertical: rowSpacing / scale)
+        }
+        return (columnSpacing + rowSpacing) / 2
+    }
+
+    /// Dominant repeat distance of `profile`, refined to sub-pixel precision; there must be a repeat at least
+    /// `minimumStrength` strong. The axis only names the error.
+    static func period(of profile: [Double], axis: String,
+                       minimumStrength: Double = Attempt.normal.minimumStrength) throws -> CGFloat {
         let signal = highPass(profile, radius: 8)
         let correlation = autocorrelation(signal, maximumLag: signal.count / 2)
         let searchLimit = signal.count / 4  // require at least four repeats
@@ -89,6 +127,22 @@ public enum GridDetector {
     /// lags.
     static func band(_ correlation: [Double], at lag: Int) -> Double {
         (max(1, lag - 1)...min(correlation.count - 1, lag + 1)).reduce(0) { $0 + max(0, correlation[$1]) }
+    }
+
+    /// Where in each repeat of `period` the edges of `profile` gather most: each edge is folded into one of a
+    /// period's whole pixels, and the busiest is the lines' offset. Zero for a period under a pixel or longer than
+    /// the profile, which has no line to line up with (and a typed scale can be any size).
+    static func phase(of profile: [Double], period: CGFloat) -> CGFloat {
+        guard period.isFinite, period >= 1, period < CGFloat(profile.count) else { return 0 }
+        let binCount = max(1, Int(period.rounded()))
+        var bins = [Double](repeating: 0, count: binCount)
+        for (index, value) in highPass(profile, radius: 8).enumerated() where value > 0 {
+            // The edge at `index` lies between pixels `index` and `index + 1`.
+            let position = (CGFloat(index) + 1).truncatingRemainder(dividingBy: period)
+            bins[min(binCount - 1, Int(position / period * CGFloat(binCount)))] += value
+        }
+        let busiest = bins.indices.max { bins[$0] < bins[$1] } ?? 0
+        return (CGFloat(busiest) + 0.5) * period / CGFloat(binCount)
     }
 
     /// Improve precision by locating the farthest clear multiple of the fundamental lag.
@@ -138,8 +192,11 @@ struct GrayImage {
     let width: Int
     let height: Int
     let pixels: [UInt8]
+    /// This copy's size against the original image's.
+    let scale: CGFloat
 
     init(image: CGImage, scale: CGFloat) throws {
+        self.scale = scale
         width = max(1, Int(CGFloat(image.width) * scale))
         height = max(1, Int(CGFloat(image.height) * scale))
         guard width > 2 * GridDetector.minimumSpacing, height > 2 * GridDetector.minimumSpacing else {
@@ -158,24 +215,29 @@ struct GrayImage {
     }
 
     /// Horizontal edge strength summed down each column (peaks at vertical grid lines).
-    func columnEdgeProfile() -> [Double] {
+    func columnEdgeProfile(cap: Int = .max) -> [Double] {
         var profile = [Double](repeating: 0, count: width - 1)
         for y in 0..<height {
             let row = y * width
             for x in 0..<(width - 1) {
-                profile[x] += Double(abs(Int(pixels[row + x + 1]) - Int(pixels[row + x])))
+                profile[x] += Double(Self.edge(pixels[row + x], pixels[row + x + 1], cap: cap))
             }
         }
         return profile
     }
 
     /// Vertical edge strength summed along each row (peaks at horizontal grid lines).
-    func rowEdgeProfile() -> [Double] {
+    func rowEdgeProfile(cap: Int = .max) -> [Double] {
         (0..<(height - 1)).map { y in
             let row = y * width, next = row + width
             var sum = 0
-            for x in 0..<width { sum += abs(Int(pixels[next + x]) - Int(pixels[row + x])) }
+            for x in 0..<width { sum += Self.edge(pixels[row + x], pixels[next + x], cap: cap) }
             return Double(sum)
         }
+    }
+
+    /// Edge strength between two neighboring pixels, at most `cap`.
+    static func edge(_ first: UInt8, _ second: UInt8, cap: Int) -> Int {
+        min(cap, abs(Int(second) - Int(first)))
     }
 }

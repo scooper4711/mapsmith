@@ -15,6 +15,8 @@ struct DocumentActions {
 
 extension EnvironmentValues {
     @Entry var documentActions = DocumentActions()
+    /// Whether the settings sit beside the map rather than in a sheet over it.
+    @Entry var settingsAreBesideTheMap = true
 }
 
 struct ContentView: View {
@@ -50,6 +52,7 @@ struct ContentView: View {
                 .inspector(isPresented: $showsInspector) {
                     SettingsInspector()
                         .inspectorColumnWidth(min: 260, ideal: 280, max: 360)
+                        .environment(\.settingsAreBesideTheMap, isInspectorBesideTheMap)
                 }
         }
         #if os(iOS)
@@ -90,6 +93,15 @@ struct ContentView: View {
         model.selectedItemID = model.items.first?.id
     }
     #endif
+
+    /// The inspector is a column beside the map, except at a compact width, where it is a sheet.
+    private var isInspectorBesideTheMap: Bool {
+        #if os(iOS)
+        sizeClass != .compact
+        #else
+        true
+        #endif
+    }
 
     private var isExporting: Binding<Bool> {
         Binding(get: { model.exportedTiles != nil }, set: { if !$0 { model.exportedTiles = nil } })

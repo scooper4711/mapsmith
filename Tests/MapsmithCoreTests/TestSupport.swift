@@ -68,6 +68,60 @@ enum TestSupport {
         return context.makeImage()!
     }
 
+    /// A dungeon on a dark ground: light rooms with 12 px dark walls around them, and a faint 1 px grid every
+    /// `spacing` px drawn only inside the rooms, as on The Sleeping Lantern's page 6.
+    static func faintGridDungeonImage(spacing: CGFloat) -> CGImage {
+        let (width, height) = (2184, 1512)
+        let context = bitmapContext(width: width, height: height)
+        context.setFillColor(CGColor(gray: 0.1, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        // Rooms in squares.
+        let rooms = [
+            CGRect(x: 1, y: 7, width: 5, height: 4), CGRect(x: 6, y: 8, width: 3, height: 2),
+            CGRect(x: 9, y: 2, width: 6, height: 8), CGRect(x: 15, y: 8, width: 3, height: 2),
+            CGRect(x: 18, y: 5, width: 7, height: 6), CGRect(x: 20, y: 11, width: 2, height: 3),
+            CGRect(x: 17, y: 14, width: 8, height: 2), CGRect(x: 11, y: 0, width: 2, height: 2),
+            CGRect(x: 8, y: 15, width: 4, height: 1)
+        ]
+        for squares in rooms {
+            let room = CGRect(x: squares.minX * spacing + 7, y: squares.minY * spacing + 5,
+                              width: squares.width * spacing, height: squares.height * spacing)
+            context.setFillColor(CGColor(gray: 0.15, alpha: 1))
+            context.fill(room.insetBy(dx: -12, dy: -12))
+            context.setFillColor(CGColor(gray: 0.72, alpha: 1))
+            context.fill(room)
+            context.setFillColor(CGColor(gray: 0.64, alpha: 1))
+            for line in 1..<Int(squares.width) {
+                let x = room.minX + CGFloat(line) * spacing
+                context.fill(CGRect(x: x, y: room.minY, width: 1, height: room.height))
+            }
+            for line in 1..<Int(squares.height) {
+                context.fill(CGRect(x: room.minX, y: room.minY + CGFloat(line) * spacing, width: room.width, height: 1))
+            }
+        }
+        return context.makeImage()!
+    }
+
+    /// Busy art with a few dark walls and no grid lines, the same for the same `seed`. The walls' thickness varies:
+    /// walls all of one thickness repeat their two edges at that distance, which both tries take for a grid.
+    static func gridlessDungeonImage(seed: UInt64) -> CGImage {
+        let (width, height) = (2184, 1512)
+        let context = bitmapContext(width: width, height: height)
+        context.setFillColor(CGColor(gray: 0.72, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        var generator = SeededGenerator(seed: seed)
+        drawNoise(context, width: width, height: height, using: &generator)
+        context.setFillColor(CGColor(gray: 0.15, alpha: 1))
+        for _ in 0..<8 {
+            let wall = CGRect(x: .random(in: 0...CGFloat(width - 400), using: &generator),
+                              y: .random(in: 0...CGFloat(height - 400), using: &generator),
+                              width: .random(in: 150...400, using: &generator),
+                              height: .random(in: 150...400, using: &generator))
+            context.stroke(wall, width: .random(in: 6...40, using: &generator))
+        }
+        return context.makeImage()!
+    }
+
     static func blankImage(width: Int, height: Int) -> CGImage {
         let context = bitmapContext(width: width, height: height)
         context.setFillColor(CGColor(gray: 1, alpha: 1))
@@ -83,6 +137,11 @@ enum TestSupport {
     /// Random grey blobs, so detection has to find the grid through busy "art".
     static func drawNoise(_ context: CGContext, width: Int, height: Int) {
         var generator = SystemRandomNumberGenerator()
+        drawNoise(context, width: width, height: height, using: &generator)
+    }
+
+    static func drawNoise(_ context: CGContext, width: Int, height: Int,
+                          using generator: inout some RandomNumberGenerator) {
         for _ in 0..<400 {
             let gray = CGFloat.random(in: 0.3...0.9, using: &generator)
             context.setFillColor(CGColor(gray: gray, alpha: 1))
@@ -112,4 +171,19 @@ enum TestSupport {
         paperSize: CGSize(width: 612, height: 792),
         imageableRect: CGRect(x: 18, y: 18, width: 576, height: 756)  // 8 × 10.5 in
     )
+}
+
+/// The same random numbers for the same seed (SplitMix64), for test images that must not change between runs.
+struct SeededGenerator: RandomNumberGenerator {
+    private var state: UInt64
+
+    init(seed: UInt64) { state = seed }
+
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var value = state
+        value = (value ^ (value >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        value = (value ^ (value >> 27)) &* 0x94D0_49BB_1331_11EB
+        return value ^ (value >> 31)
+    }
 }
