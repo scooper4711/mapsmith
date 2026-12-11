@@ -60,6 +60,12 @@ import Testing
         #expect(plan.tiles.last?.maxY == 2120)
     }
 
+    @Test func aRemainderUnderAPixelLeavesNoSlack() {
+        let cut = AxisCut(length: 1600.6, tile: 800, minimumSliver: 50)
+        #expect(cut.slack == 0)
+        #expect(cut.spans(alignment: 1) == [0..<800, 800..<1600])
+    }
+
     @Test func sliverAtThresholdIsKept() {
         #expect(TilePlanner.spans(length: 1650, tile: 800, minimumSliver: 50).count == 3)
     }

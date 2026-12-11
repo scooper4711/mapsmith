@@ -102,8 +102,9 @@ struct AxisCut {
     private var remainder: CGFloat { length - CGFloat(fullTiles) * tile }
     private var trimsRemainder: Bool { fullTiles > 0 && remainder < minimumSliver }
 
-    /// The map left off when the thin remainder is trimmed; zero when it is printed.
-    var slack: CGFloat { trimsRemainder ? remainder : 0 }
+    /// The map left off when the thin remainder is trimmed; zero when it is printed, or under a pixel, where the
+    /// pages couldn't move anyway.
+    var slack: CGFloat { trimsRemainder && remainder >= 1 ? remainder : 0 }
 
     /// The spans, with a trimmed remainder split between the ends by `alignment` (0 trims only the far end,
     /// 1 only the near end).

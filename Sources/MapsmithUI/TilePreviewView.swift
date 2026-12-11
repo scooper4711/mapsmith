@@ -7,15 +7,17 @@ struct TilePreviewView: View {
     @State private var rotatedPreview: (source: CGImage, rotated: CGImage)?
     /// The grid check's squares, and the image, scale and size they were found for.
     @State private var gridCheck: (key: GridCheckKey, layout: GridCheckLayout)?
-    /// Where the pages sit while the map is being dragged; the model gets it when the drag ends.
-    @State private var dragAlignment: CGPoint?
+    /// How far the map has been dragged so far. A gesture state, so a drag the system cancels falls back to the
+    /// model's alignment; the model gets the new one only when the drag ends.
+    @GestureState private var dragTranslation: CGSize = .zero
 
     var body: some View {
-        if let preview = model.preview, let plan = model.plan(trimAlignment: dragAlignment ?? model.trimAlignment) {
+        if let preview = model.preview, let committed = model.plan {
             GeometryReader { proxy in
-                let image = orientedPreview(preview, rotated: plan.rotated)
+                let image = orientedPreview(preview, rotated: committed.rotated)
                 let fitted = fittedSize(CGSize(width: image.width, height: image.height), in: proxy.size)
-                let scale = fitted.width / plan.mapSize.width
+                let scale = fitted.width / committed.mapSize.width
+                let plan = draggedPlan(committed, scale: scale)
                 ZStack(alignment: .topLeading) {
                     Image(decorative: image, scale: 1).resizable().frame(width: fitted.width, height: fitted.height)
                     TileOverlay(plan: plan, size: fitted)
@@ -55,14 +57,19 @@ struct TilePreviewView: View {
     /// Moves the map under the pages within the trimmed slack, following the pointer.
     private func trimDrag(plan: TilePlan, scale: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 2, coordinateSpace: .global)
-            .onChanged { drag in
-                dragAlignment = TrimDrag.alignment(from: model.trimAlignment, moved: drag.translation,
-                                                   slack: plan.trimmedSlack, scale: scale)
+            .updating($dragTranslation) { drag, translation, _ in translation = drag.translation }
+            .onEnded { drag in
+                model.trimAlignment = TrimDrag.alignment(from: model.trimAlignment, moved: drag.translation,
+                                                         slack: plan.trimmedSlack, scale: scale)
             }
-            .onEnded { _ in
-                if let dragAlignment { model.trimAlignment = dragAlignment }
-                dragAlignment = nil
-            }
+    }
+
+    /// The plan with the pages where the drag in progress puts them; the committed plan when there is none.
+    private func draggedPlan(_ committed: TilePlan, scale: CGFloat) -> TilePlan {
+        guard dragTranslation != .zero else { return committed }
+        let alignment = TrimDrag.alignment(from: model.trimAlignment, moved: dragTranslation,
+                                           slack: committed.trimmedSlack, scale: scale)
+        return model.plan(trimAlignment: alignment) ?? committed
     }
 
     private func orientedPreview(_ preview: CGImage, rotated: Bool) -> CGImage {
