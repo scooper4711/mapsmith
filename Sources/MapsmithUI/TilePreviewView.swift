@@ -7,12 +7,15 @@ struct TilePreviewView: View {
     @State private var rotatedPreview: (source: CGImage, rotated: CGImage)?
     /// The grid check's squares, and the image, scale and size they were found for.
     @State private var gridCheck: (key: GridCheckKey, layout: GridCheckLayout)?
+    /// Where the pages sit while the map is being dragged; the model gets it when the drag ends.
+    @State private var dragAlignment: CGPoint?
 
     var body: some View {
-        if let preview = model.preview, let plan = model.plan {
+        if let preview = model.preview, let plan = model.plan(trimAlignment: dragAlignment ?? model.trimAlignment) {
             GeometryReader { proxy in
                 let image = orientedPreview(preview, rotated: plan.rotated)
                 let fitted = fittedSize(CGSize(width: image.width, height: image.height), in: proxy.size)
+                let scale = fitted.width / plan.mapSize.width
                 ZStack(alignment: .topLeading) {
                     Image(decorative: image, scale: 1).resizable().frame(width: fitted.width, height: fitted.height)
                     TileOverlay(plan: plan, size: fitted)
@@ -22,7 +25,11 @@ struct TilePreviewView: View {
                     }
                 }
                 .frame(width: fitted.width, height: fitted.height)
+                .offset(TrimDrag.shift(of: plan, scale: scale))
                 .shadow(radius: 4)
+                .contentShape(Rectangle())
+                .gesture(trimDrag(plan: plan, scale: scale), isEnabled: plan.trimmedSlack != .zero)
+                .modifier(GrabPointer(isEnabled: plan.trimmedSlack != .zero))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .padding(24)
@@ -45,6 +52,19 @@ struct TilePreviewView: View {
         }
     }
 
+    /// Moves the map under the pages within the trimmed slack, following the pointer.
+    private func trimDrag(plan: TilePlan, scale: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 2, coordinateSpace: .global)
+            .onChanged { drag in
+                dragAlignment = TrimDrag.alignment(from: model.trimAlignment, moved: drag.translation,
+                                                   slack: plan.trimmedSlack, scale: scale)
+            }
+            .onEnded { _ in
+                if let dragAlignment { model.trimAlignment = dragAlignment }
+                dragAlignment = nil
+            }
+    }
+
     private func orientedPreview(_ preview: CGImage, rotated: Bool) -> CGImage {
         guard rotated else { return preview }
         if let cached = rotatedPreview, cached.source === preview { return cached.rotated }
@@ -65,6 +85,19 @@ struct TilePreviewView: View {
     private func fittedSize(_ size: CGSize, in bounds: CGSize) -> CGSize {
         let factor = min(bounds.width / size.width, bounds.height / size.height)
         return CGSize(width: size.width * factor, height: size.height * factor)
+    }
+}
+
+/// The open hand over a map that can be dragged, on the Mac.
+private struct GrabPointer: ViewModifier {
+    let isEnabled: Bool
+
+    func body(content: Content) -> some View {
+        #if os(macOS)
+        content.pointerStyle(isEnabled ? .grabIdle : nil)
+        #else
+        content
+        #endif
     }
 }
 

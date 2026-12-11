@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - On the Mac and the iPad, hold the grid button beside Pixels per square to draw red squares of that size over the map and check the scale
+- When a thin edge strip is skipped, drag the map to choose which edge loses it and where the page seams fall
 
 ### Fixed
 - The grid of a map with faint grid lines between dark walls is found
