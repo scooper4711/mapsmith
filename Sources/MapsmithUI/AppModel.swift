@@ -34,6 +34,8 @@ final class AppModel {
     /// User-entered pixels per inch; overrides detection when set.
     var manualPixelsPerInch: Double?
     var minimumSliverInches: Double = 1
+    /// Where the pages sit when a thin edge strip is trimmed: dragged in the preview, centered for each new map.
+    var trimAlignment = AppModel.centered
     /// Whether red squares of the scale's size are drawn over the map, while the grid check is held down.
     var showsGridCheck = false
 
@@ -72,11 +74,17 @@ final class AppModel {
     }
 
     /// How the map is cut into pages; nil without a map or a scale, or when the scale needs too many pages.
-    var plan: TilePlan? {
+    var plan: TilePlan? { plan(trimAlignment: trimAlignment) }
+
+    /// The plan with the pages at `trimAlignment`, for the preview while the map is being dragged.
+    func plan(trimAlignment: CGPoint) -> TilePlan? {
         guard loadedMap != nil, let ppi = pixelsPerInch, ppi > 0 else { return nil }
-        let settings = TileSettings(page: page, minimumSliverInches: CGFloat(minimumSliverInches))
+        let settings = TileSettings(page: page, minimumSliverInches: CGFloat(minimumSliverInches),
+                                    trimAlignment: trimAlignment)
         return TilePlanner.plan(mapSize: mapPixelSize, pixelsPerInch: ppi, settings: settings)
     }
+
+    static let centered = CGPoint(x: 0.5, y: 0.5)
 
     /// Whether the map has a scale, typed or detected, that would need more pages than a plan may have.
     var needsTooManyPages: Bool {
@@ -138,6 +146,7 @@ final class AppModel {
         preview = nil
         scaleSource = nil
         manualPixelsPerInch = nil
+        trimAlignment = Self.centered
     }
 
     private func loadSelectedMap() {

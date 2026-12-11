@@ -27,6 +27,45 @@ import Testing
         #expect(spans == [10..<810, 810..<1610])
     }
 
+    @Test func trimAlignmentChoosesWhichEndLosesTheSliver() {
+        let cut = AxisCut(length: 1620, tile: 800, minimumSliver: 50)
+        #expect(cut.slack == 20)
+        #expect(cut.spans(alignment: 0) == [0..<800, 800..<1600])
+        #expect(cut.spans(alignment: 1) == [20..<820, 820..<1620])
+        #expect(cut.spans(alignment: 0.25) == [5..<805, 805..<1605])
+    }
+
+    @Test func trimAlignmentIsClampedToTheSlack() {
+        let cut = AxisCut(length: 1620, tile: 800, minimumSliver: 50)
+        #expect(cut.spans(alignment: -3) == [0..<800, 800..<1600])
+        #expect(cut.spans(alignment: 7) == [20..<820, 820..<1620])
+    }
+
+    @Test func untrimmedAxisHasNoSlackAndIgnoresAlignment() {
+        let cut = AxisCut(length: 1650, tile: 800, minimumSliver: 50)
+        #expect(cut.slack == 0)
+        #expect(cut.spans(alignment: 1) == [0..<800, 800..<1600, 1600..<1650])
+    }
+
+    @Test func planMovesTheTilesByItsTrimAlignment() throws {
+        // 1620 × 2120 px on 800 × 1050 px tiles: 20 px left over across and down.
+        var moved = settings
+        moved.trimAlignment = CGPoint(x: 0, y: 1)
+        let plan = try TestSupport.plan(mapSize: CGSize(width: 1620, height: 2120), pixelsPerInch: 100,
+                                        settings: moved)
+        #expect(plan.rotated == false)
+        #expect(plan.trimmedSlack == CGSize(width: 20, height: 20))
+        #expect(plan.tiles.first?.origin == CGPoint(x: 0, y: 20))
+        #expect(plan.tiles.last?.maxX == 1600)
+        #expect(plan.tiles.last?.maxY == 2120)
+    }
+
+    @Test func aRemainderUnderAPixelLeavesNoSlack() {
+        let cut = AxisCut(length: 1600.6, tile: 800, minimumSliver: 50)
+        #expect(cut.slack == 0)
+        #expect(cut.spans(alignment: 1) == [0..<800, 800..<1600])
+    }
+
     @Test func sliverAtThresholdIsKept() {
         #expect(TilePlanner.spans(length: 1650, tile: 800, minimumSliver: 50).count == 3)
     }

@@ -7,12 +7,17 @@ struct TilePreviewView: View {
     @State private var rotatedPreview: (source: CGImage, rotated: CGImage)?
     /// The grid check's squares, and the image, scale and size they were found for.
     @State private var gridCheck: (key: GridCheckKey, layout: GridCheckLayout)?
+    /// How far the map has been dragged so far. A gesture state, so a drag the system cancels falls back to the
+    /// model's alignment; the model gets the new one only when the drag ends.
+    @GestureState private var dragTranslation: CGSize = .zero
 
     var body: some View {
-        if let preview = model.preview, let plan = model.plan {
+        if let preview = model.preview, let committed = model.plan {
             GeometryReader { proxy in
-                let image = orientedPreview(preview, rotated: plan.rotated)
+                let image = orientedPreview(preview, rotated: committed.rotated)
                 let fitted = fittedSize(CGSize(width: image.width, height: image.height), in: proxy.size)
+                let scale = fitted.width / committed.mapSize.width
+                let plan = draggedPlan(committed, scale: scale)
                 ZStack(alignment: .topLeading) {
                     Image(decorative: image, scale: 1).resizable().frame(width: fitted.width, height: fitted.height)
                     TileOverlay(plan: plan, size: fitted)
@@ -22,7 +27,11 @@ struct TilePreviewView: View {
                     }
                 }
                 .frame(width: fitted.width, height: fitted.height)
+                .offset(TrimDrag.shift(of: plan, scale: scale))
                 .shadow(radius: 4)
+                .contentShape(Rectangle())
+                .gesture(trimDrag(plan: plan, scale: scale), isEnabled: plan.trimmedSlack != .zero)
+                .modifier(GrabPointer(isEnabled: plan.trimmedSlack != .zero))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .padding(24)
@@ -45,6 +54,24 @@ struct TilePreviewView: View {
         }
     }
 
+    /// Moves the map under the pages within the trimmed slack, following the pointer.
+    private func trimDrag(plan: TilePlan, scale: CGFloat) -> some Gesture {
+        DragGesture(minimumDistance: 2, coordinateSpace: .global)
+            .updating($dragTranslation) { drag, translation, _ in translation = drag.translation }
+            .onEnded { drag in
+                model.trimAlignment = TrimDrag.alignment(from: model.trimAlignment, moved: drag.translation,
+                                                         slack: plan.trimmedSlack, scale: scale)
+            }
+    }
+
+    /// The plan with the pages where the drag in progress puts them; the committed plan when there is none.
+    private func draggedPlan(_ committed: TilePlan, scale: CGFloat) -> TilePlan {
+        guard dragTranslation != .zero else { return committed }
+        let alignment = TrimDrag.alignment(from: model.trimAlignment, moved: dragTranslation,
+                                           slack: committed.trimmedSlack, scale: scale)
+        return model.plan(trimAlignment: alignment) ?? committed
+    }
+
     private func orientedPreview(_ preview: CGImage, rotated: Bool) -> CGImage {
         guard rotated else { return preview }
         if let cached = rotatedPreview, cached.source === preview { return cached.rotated }
@@ -65,6 +92,19 @@ struct TilePreviewView: View {
     private func fittedSize(_ size: CGSize, in bounds: CGSize) -> CGSize {
         let factor = min(bounds.width / size.width, bounds.height / size.height)
         return CGSize(width: size.width * factor, height: size.height * factor)
+    }
+}
+
+/// The open hand over a map that can be dragged, on the Mac.
+private struct GrabPointer: ViewModifier {
+    let isEnabled: Bool
+
+    func body(content: Content) -> some View {
+        #if os(macOS)
+        content.pointerStyle(isEnabled ? .grabIdle : nil)
+        #else
+        content
+        #endif
     }
 }
 

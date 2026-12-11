@@ -13,6 +13,9 @@ public struct TilePlan: Equatable, Sendable {
     /// One rect per page in (possibly rotated) map pixels, row by row from the top-left.
     /// Edge tiles are narrower when the map runs out; thin edge strips are trimmed.
     public let tiles: [CGRect]
+    /// The map pixels a trimmed edge row or column leaves off, across and down (zero on an axis that isn't
+    /// trimmed): how far the map can move under the pages.
+    public let trimmedSlack: CGSize
 
     public var sheetCount: Int { tiles.count }
 }
@@ -22,10 +25,15 @@ public struct TileSettings: Equatable, Sendable {
     public var page: PageGeometry
     /// Trailing rows/columns holding less than this much map are trimmed, not printed.
     public var minimumSliverInches: CGFloat
+    /// Where the pages sit in a trimmed axis's slack, across and down in the (possibly rotated) map:
+    /// 0 trims only the far end, 1 only the near end, 0.5 (the default) both ends equally.
+    public var trimAlignment: CGPoint
 
-    public init(page: PageGeometry, minimumSliverInches: CGFloat = 0.5) {
+    public init(page: PageGeometry, minimumSliverInches: CGFloat = 0.5,
+                trimAlignment: CGPoint = CGPoint(x: 0.5, y: 0.5)) {
         self.page = page
         self.minimumSliverInches = minimumSliverInches
+        self.trimAlignment = trimAlignment
     }
 }
 
@@ -57,15 +65,18 @@ public enum TilePlanner {
         let sliver = settings.minimumSliverInches * pixelsPerInch
         guard isWithinPageLimit(length: size.width, tile: tileSize.width),
               isWithinPageLimit(length: size.height, tile: tileSize.height) else { return nil }
-        let xSpans = spans(length: size.width, tile: tileSize.width, minimumSliver: sliver)
-        let ySpans = spans(length: size.height, tile: tileSize.height, minimumSliver: sliver)
+        let across = AxisCut(length: size.width, tile: tileSize.width, minimumSliver: sliver)
+        let down = AxisCut(length: size.height, tile: tileSize.height, minimumSliver: sliver)
+        let xSpans = across.spans(alignment: settings.trimAlignment.x)
+        let ySpans = down.spans(alignment: settings.trimAlignment.y)
 
         let tiles = ySpans.flatMap { y in
             xSpans.map { x in CGRect(x: x.lowerBound, y: y.lowerBound, width: x.upperBound - x.lowerBound,
                                      height: y.upperBound - y.lowerBound) }
         }
         return TilePlan(rotated: rotated, columns: xSpans.count, rows: ySpans.count,
-                        pixelsPerInch: pixelsPerInch, mapSize: size, tiles: tiles)
+                        pixelsPerInch: pixelsPerInch, mapSize: size, tiles: tiles,
+                        trimmedSlack: CGSize(width: across.slack, height: down.slack))
     }
 
     /// Whether `length` fits on `maximumPagesPerSide` tiles. Compared as a ratio, before any page is counted or
@@ -77,12 +88,30 @@ public enum TilePlanner {
 
     /// Split `0..<length` into tile-sized spans, trimming a thin remainder equally from both ends.
     static func spans(length: CGFloat, tile: CGFloat, minimumSliver: CGFloat) -> [Range<CGFloat>] {
+        AxisCut(length: length, tile: tile, minimumSliver: minimumSliver).spans(alignment: 0.5)
+    }
+}
+
+/// How one axis of the map is cut into tile-sized spans.
+struct AxisCut {
+    let length: CGFloat
+    let tile: CGFloat
+    let minimumSliver: CGFloat
+
+    private var fullTiles: Int { tile > 0 ? Int((length / tile).rounded(.down)) : 0 }
+    private var remainder: CGFloat { length - CGFloat(fullTiles) * tile }
+    private var trimsRemainder: Bool { fullTiles > 0 && remainder < minimumSliver }
+
+    /// The map left off when the thin remainder is trimmed; zero when it is printed, or under a pixel, where the
+    /// pages couldn't move anyway.
+    var slack: CGFloat { trimsRemainder && remainder >= 1 ? remainder : 0 }
+
+    /// The spans, with a trimmed remainder split between the ends by `alignment` (0 trims only the far end,
+    /// 1 only the near end).
+    func spans(alignment: CGFloat) -> [Range<CGFloat>] {
         guard length > 0, tile > 0 else { return [] }
-        let fullTiles = Int((length / tile).rounded(.down))
-        let remainder = length - CGFloat(fullTiles) * tile
-        let trimsRemainder = fullTiles > 0 && remainder < minimumSliver
         let count = trimsRemainder || remainder < 0.5 ? max(fullTiles, 1) : fullTiles + 1
-        let start = trimsRemainder ? (remainder / 2).rounded(.down) : 0
+        let start = (slack * min(max(alignment, 0), 1)).rounded(.down)
         let end = trimsRemainder ? start + CGFloat(fullTiles) * tile : length
 
         return (0..<count).map { index in

@@ -88,7 +88,7 @@ import Testing
 
     static func onePagePlan(pixelsPerInch: CGFloat, mapSide: CGFloat, tile: CGRect) -> TilePlan {
         TilePlan(rotated: false, columns: 1, rows: 1, pixelsPerInch: pixelsPerInch,
-                 mapSize: CGSize(width: mapSide, height: mapSide), tiles: [tile])
+                 mapSize: CGSize(width: mapSide, height: mapSide), tiles: [tile], trimmedSlack: .zero)
     }
 
     static func solidImage(width: Int, height: Int, gray: CGFloat) -> CGImage {

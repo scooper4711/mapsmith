@@ -30,7 +30,10 @@ struct SettingsInspector: View {
                     TextField("Skip strips under (in)", value: $model.minimumSliverInches,
                               format: .number.precision(.fractionLength(0...2)))
                 }
-                Text("An edge row or column holding less map than this is trimmed instead of printed.")
+                Text("""
+                    An edge row or column holding less map than this is trimmed instead of printed. \
+                    Drag the map to choose which edge loses it.
+                    """)
                     .font(.caption).foregroundStyle(.secondary)
             }
 
