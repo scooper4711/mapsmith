@@ -43,7 +43,10 @@ public enum GridDetector {
         let edgeCap: Int
         let minimumStrength: Double
 
-        static let normal = Attempt(edgeCap: .max, minimumStrength: 0.1)
+        /// Walls of one thickness and busy texture repeat up to 0.24 on an axis without any grid line, and were taken
+        /// for a grid at the old bar of 0.1 (#82). Real grids reach 0.47 or more here: the sample Flip-Mats, the demo
+        /// maps and the synthetic grids. A weaker grid still has the second try.
+        static let normal = Attempt(edgeCap: .max, minimumStrength: 0.3)
         /// The second try, for faint lines between dark walls, where uncapped a few walls outweigh the whole grid.
         /// Capping isn't the first try because it also lifts faint lines drawn between the grid's to the grid's
         /// strength. It brings walls and texture up too, so it needs a stronger repeat: The Sleeping Lantern's
