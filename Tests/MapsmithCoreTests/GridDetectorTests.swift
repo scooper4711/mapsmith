@@ -76,12 +76,21 @@ import Testing
         }
     }
 
-    /// Walls all of one thickness repeat their two edges at that distance, and texture repeats a little everywhere:
-    /// with no grid line, both tries must refuse, or the map prints at a wrong scale with nothing to say so (#82).
+    /// Texture and walls repeat a little everywhere: with no grid line, both tries must refuse, or the map prints at
+    /// a wrong scale with nothing to say so (#82).
     @Test(arguments: UInt64(1)...40)
     func refusesTextureAndWallsWithoutGridLines(seed: UInt64) {
         #expect(throws: GridDetectionError.self) {
             try GridDetector.spacing(in: TestSupport.gridlessDungeonImage(seed: seed))
+        }
+    }
+
+    /// Walls all of one thickness repeat their two edges at that distance as strongly as a grid's lines, but not at
+    /// twice it (#82).
+    @Test(arguments: UInt64(1)...40)
+    func refusesWallsAllOfOneThickness(seed: UInt64) {
+        #expect(throws: GridDetectionError.self) {
+            try GridDetector.spacing(in: TestSupport.gridlessDungeonImage(seed: seed, wallWidths: 16...16))
         }
     }
 

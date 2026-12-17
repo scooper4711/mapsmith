@@ -34,6 +34,11 @@ public enum GridDetector {
     /// How strong, against a longer repeat, the band at a half or a third of it must be to be the square: the same
     /// bar as for any shorter repeat.
     static let subSquareStrength = 0.85
+    /// How strong, against the square's band, the band at twice the square must be. A grid repeats at every multiple
+    /// of its square; the two edges of walls all of one thickness repeat at that thickness and hardly at twice it,
+    /// however strongly (#82). Measured: grids 0.71 and up, The Sleeping Lantern's page 6 included; walls of one
+    /// thickness 0.29 at most.
+    static let secondRepeatStrength = 0.4
     /// Maximum relative difference between column and row spacing.
     static let axisTolerance = 0.02
 
@@ -43,9 +48,10 @@ public enum GridDetector {
         let edgeCap: Int
         let minimumStrength: Double
 
-        /// Walls of one thickness and busy texture repeat up to 0.24 on an axis without any grid line, and were taken
-        /// for a grid at the old bar of 0.1 (#82). Real grids reach 0.47 or more here: the sample Flip-Mats, the demo
-        /// maps and the synthetic grids. A weaker grid still has the second try.
+        /// Texture and walls of mixed thickness repeat up to 0.24 on an axis without any grid line, and were taken for
+        /// a grid at the old bar of 0.1 (#82). Grids reach 0.47 or more here: the sample Flip-Mats, the demo maps and
+        /// the synthetic grids. A weaker grid still has the second try. Walls all of one thickness repeat as strongly
+        /// as a grid: `secondRepeatStrength` tells them apart.
         static let normal = Attempt(edgeCap: .max, minimumStrength: 0.3)
         /// The second try, for faint lines between dark walls, where uncapped a few walls outweigh the whole grid.
         /// Capping isn't the first try because it also lifts faint lines drawn between the grid's to the grid's
@@ -106,6 +112,9 @@ public enum GridDetector {
         else { throw GridDetectionError.noGridFound(axis: axis) }
 
         let fundamental = trueSquare(of: candidate, peaks: peaks, correlation: correlation)
+        guard repeatsAgain(fundamental, correlation: correlation) else {
+            throw GridDetectionError.noGridFound(axis: axis)
+        }
         return refine(fundamental: fundamental, correlation: correlation)
     }
 
@@ -124,6 +133,12 @@ public enum GridDetector {
             }
         }
         return lag
+    }
+
+    /// Whether the repeat at `lag` comes back at twice the distance, as a grid's does. The search stops at a quarter of
+    /// the profile and the correlation runs to half of it, so twice the lag is always there.
+    static func repeatsAgain(_ lag: Int, correlation: [Double]) -> Bool {
+        band(correlation, at: 2 * lag) >= band(correlation, at: lag) * secondRepeatStrength
     }
 
     /// The correlation at `lag` and its two neighbors: a square at a fractional spacing spreads its peak over two
