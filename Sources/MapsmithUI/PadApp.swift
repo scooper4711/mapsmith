@@ -39,19 +39,33 @@ public struct MapsmithApp: App {
 struct PadCommands: Commands {
     let clipboard: ClipboardWatcher
     @FocusedValue(\.documentRouter) private var router
+    @FocusedValue(\.documentOpening) private var opening
 
     var body: some Commands {
         CommandGroup(after: .newItem) {
             Button("New from Clipboard") { if let router { clipboard.open(with: router) } }
                 .keyboardShortcut("n", modifiers: [.command, .option])
                 .disabled(router == nil || !clipboard.hasMap)
+            Button("Open…") { opening?.open() }
+                .keyboardShortcut("o")
+                .disabled(opening == nil)
+            Button("Open from Scrollkeeper…") { opening?.openFromScrollkeeper() }
+                .keyboardShortcut("o", modifiers: [.command, .shift])
+                .disabled(opening == nil)
         }
     }
+}
+
+/// The frontmost window's ways to open a file, for the menu bar: the same keys as on the Mac.
+struct DocumentOpening {
+    let open: () -> Void
+    let openFromScrollkeeper: () -> Void
 }
 
 extension FocusedValues {
     /// The router of the frontmost window, for the menu bar.
     @Entry var documentRouter: DocumentRouter?
+    @Entry var documentOpening: DocumentOpening?
 }
 
 /// The window: the map, the file browser, and the Open from Scrollkeeper, Ink Prices and About sheets.
@@ -87,6 +101,8 @@ struct PadRootView: View {
                 showInkPrices: { isShowingInkPrices = true },
                 showAbout: { isShowingAbout = true }))
             .focusedSceneValue(\.documentRouter, router)
+            .focusedSceneValue(\.documentOpening, DocumentOpening(
+                open: { isChoosingFile = true }, openFromScrollkeeper: { isShowingScrollkeeper = true }))
             .fileImporter(isPresented: $isChoosingFile, allowedContentTypes: [.pdf, .image]) { result in
                 switch result {
                 case let .success(url): router.open([url])
