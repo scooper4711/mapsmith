@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - On the Mac and the iPad, hold the grid button beside Pixels per square to draw red squares of that size over the map and check the scale
 - When a thin edge strip is skipped, drag the map to choose which edge loses it and where the page seams fall
+- On the iPad and iPhone, Open from Scrollkeeper is under Open in the toolbar while a map is open, and in the iPad's File menu with Open… (Shift-Command-O and Command-O)
 
 ### Fixed
 - The grid of a map with faint grid lines between dark walls is found

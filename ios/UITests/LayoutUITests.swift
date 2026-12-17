@@ -46,12 +46,29 @@ final class LayoutUITests: XCTestCase {
     func testOpenFromScrollkeeperSaysWhereTheMapsComeFrom() {
         launch(.landscapeLeft)
         app.buttons["Open from Scrollkeeper…"].tap()
-        // Unsigned in the simulator, the app has no App Group, so there is no library to show. What it says depends
-        // on whether the simulator has Scrollkeeper installed.
+        expectTheScrollkeeperList()
+        keepScreenshot("Open from Scrollkeeper")
+    }
+
+    /// With a map open, the empty window's two ways in are under Open in the toolbar (#96).
+    func testOpenFromScrollkeeperWithAMapOpen() {
+        launch(.landscapeLeft, arguments: ["-UITestSample"])
+        XCTAssertTrue(app.staticTexts["8"].waitForExistence(timeout: 20), app.debugDescription)
+        app.buttons["Open"].tap()
+        let fromScrollkeeper = app.buttons["Open from Scrollkeeper…"]
+        XCTAssertTrue(fromScrollkeeper.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.buttons["Open…"].exists, app.debugDescription)
+        keepScreenshot("Open menu with a map open")
+        fromScrollkeeper.tap()
+        expectTheScrollkeeperList()
+    }
+
+    /// Unsigned in the simulator, the app has no App Group, so there is no library to show. What it says depends on
+    /// whether the simulator has Scrollkeeper installed.
+    private func expectTheScrollkeeperList() {
         let notice = app.staticTexts.matching(NSPredicate(
             format: "label IN %@", ["Scrollkeeper Isn't Installed", "No Maps from Scrollkeeper Yet"]))
         XCTAssertTrue(notice.firstMatch.waitForExistence(timeout: 10), app.debugDescription)
-        keepScreenshot("Open from Scrollkeeper")
     }
 
     /// An iPhone has no room for the inspector beside the map (PhoneLayoutUITests).

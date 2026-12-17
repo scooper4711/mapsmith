@@ -119,10 +119,23 @@ struct ContentView: View {
         }
     }
 
+    /// On the iPad and iPhone the empty window is the only other way to Scrollkeeper, so with a map open both ways in
+    /// are under Open. The Mac has them in the File menu.
+    @ViewBuilder private var openButton: some View {
+        #if os(iOS)
+        Menu("Open", systemImage: "folder") {
+            Button("Open…", systemImage: "folder", action: actions.open)
+            Button("Open from Scrollkeeper…", systemImage: "books.vertical", action: actions.openFromScrollkeeper)
+        }
+        #else
+        Button("Open", systemImage: "folder", action: actions.open)
+        #endif
+    }
+
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
             if model.isBusy { ProgressView().controlSize(.small) }
-            Button("Open", systemImage: "folder", action: actions.open)
+            openButton
             Button("Export PDF", systemImage: "square.and.arrow.up") { model.exportPDF() }
                 .disabled(model.plan == nil || model.isBusy)
             Button("Print", systemImage: "printer") { model.printTiles() }
