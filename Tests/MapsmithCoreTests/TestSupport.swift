@@ -102,9 +102,9 @@ enum TestSupport {
         return context.makeImage()!
     }
 
-    /// Busy art with a few dark walls and no grid lines, the same for the same `seed`. The walls' thickness varies:
-    /// walls all of one thickness repeat their two edges at that distance, which both tries take for a grid.
-    static func gridlessDungeonImage(seed: UInt64) -> CGImage {
+    /// Busy art with a few dark walls and no grid lines, the same for the same `seed`. Each wall's thickness is drawn
+    /// from `wallWidths`; walls all of one thickness repeat their two edges at that distance, as a grid would.
+    static func gridlessDungeonImage(seed: UInt64, wallWidths: ClosedRange<CGFloat> = 6...40) -> CGImage {
         let (width, height) = (2184, 1512)
         let context = bitmapContext(width: width, height: height)
         context.setFillColor(CGColor(gray: 0.72, alpha: 1))
@@ -117,7 +117,7 @@ enum TestSupport {
                               y: .random(in: 0...CGFloat(height - 400), using: &generator),
                               width: .random(in: 150...400, using: &generator),
                               height: .random(in: 150...400, using: &generator))
-            context.stroke(wall, width: .random(in: 6...40, using: &generator))
+            context.stroke(wall, width: .random(in: wallWidths, using: &generator))
         }
         return context.makeImage()!
     }

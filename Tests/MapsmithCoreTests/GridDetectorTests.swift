@@ -66,14 +66,31 @@ import Testing
     }
 
     /// Without grid lines, flattening the strong edges on the second try must not turn texture and walls into a grid:
-    /// a refusal asks for the scale, a false grid prints at a wrong one. The first try alone is fooled by some of these
-    /// maps already, so this checks the second try.
+    /// a refusal asks for the scale, a false grid prints at a wrong one. This checks the second try on its own.
     @Test(arguments: UInt64(1)...20)
     func faintGridTryRefusesTextureAndWalls(seed: UInt64) throws {
         let image = TestSupport.gridlessDungeonImage(seed: seed)
         let gray = try GrayImage(image: image, scale: CGFloat(GridDetector.analysisSize) / CGFloat(image.width))
         #expect(throws: GridDetectionError.self) {
             try GridDetector.spacing(of: gray, attempt: .faintGrid)
+        }
+    }
+
+    /// Texture and walls repeat a little everywhere: with no grid line, both tries must refuse, or the map prints at
+    /// a wrong scale with nothing to say so (#82).
+    @Test(arguments: UInt64(1)...40)
+    func refusesTextureAndWallsWithoutGridLines(seed: UInt64) {
+        #expect(throws: GridDetectionError.self) {
+            try GridDetector.spacing(in: TestSupport.gridlessDungeonImage(seed: seed))
+        }
+    }
+
+    /// Walls all of one thickness repeat their two edges at that distance as strongly as a grid's lines, but not at
+    /// twice it (#82).
+    @Test(arguments: UInt64(1)...40)
+    func refusesWallsAllOfOneThickness(seed: UInt64) {
+        #expect(throws: GridDetectionError.self) {
+            try GridDetector.spacing(in: TestSupport.gridlessDungeonImage(seed: seed, wallWidths: 16...16))
         }
     }
 
