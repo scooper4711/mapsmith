@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - The grid of a map with faint grid lines between dark walls is found
-- A map without grid lines, such as walls on a textured floor or walls all of one thickness, is no longer taken for a grid and printed at a wrong scale; Mapsmith asks for the scale instead
+- A map without grid lines, such as walls on a textured floor or walls all of one thickness, is no longer taken for a grid and printed at a wrong scale; Mapsmith uses the scale the file declares, or asks for one when it declares none
 - A typed scale such as 85 px per square stays 85 instead of turning into 85.01 when you leave the field
 
 ## [2.2.0] - 2026-12-06
