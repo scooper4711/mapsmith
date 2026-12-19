@@ -38,6 +38,27 @@ import Testing
         #expect(abs(try GridDetector.spacing(in: image) - 100) < 0.5)
     }
 
+    /// A grid finer than a large map's 2000 px analysis copy can hold to a whole window must still return or throw;
+    /// it once stepped past the end of the correlation and stopped the app.
+    @Test(arguments: Array(stride(from: 71, through: 125, by: 6)))
+    func returnsOrRefusesOnVeryLargeMaps(squaresAcross: Int) {
+        let image = TestSupport.gridImage(width: squaresAcross * 40, height: squaresAcross * 32, spacing: 40,
+                                          noise: true)
+        _ = try? GridDetector.spacing(in: image)
+    }
+
+    /// Refining a whole-lag guess finds the square, rounded down or up, near the end of the correlation too.
+    @Test(arguments: Array(stride(from: 8.5, through: 30.5, by: 1.0)))
+    func refinesTheSquareFromAWholeLag(square: Double) {
+        let correlation = (0...1000).map { lag in
+            let offset = Double(lag).truncatingRemainder(dividingBy: square)
+            return max(0, 1 - min(offset, square - offset))
+        }
+        for fundamental in [Int(square.rounded(.down)), Int(square.rounded(.up))] {
+            #expect(abs(GridDetector.refine(fundamental: fundamental, correlation: correlation) - square) < 0.05)
+        }
+    }
+
     /// Faint lines between the grid's are part of the art, not the grid: the square stays the square. At 101 px
     /// the half square is 50.5 px, so the second look at a whole-pixel half runs too.
     @Test(arguments: [100.0, 101.0])

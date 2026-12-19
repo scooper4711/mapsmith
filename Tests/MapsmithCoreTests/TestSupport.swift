@@ -135,8 +135,9 @@ enum TestSupport {
     }
 
     /// Random grey blobs, so detection has to find the grid through busy "art".
+    /// The same noise every run, so a test can't pass or fail by chance.
     static func drawNoise(_ context: CGContext, width: Int, height: Int) {
-        var generator = SystemRandomNumberGenerator()
+        var generator = SeededGenerator(seed: 78)
         drawNoise(context, width: width, height: height, using: &generator)
     }
 
