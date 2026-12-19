@@ -64,12 +64,33 @@ public enum GridDetector {
     public static func spacing(in image: CGImage) throws -> CGFloat {
         let scale = min(1, CGFloat(analysisSize) / CGFloat(max(image.width, image.height)))
         let gray = try GrayImage(image: image, scale: scale)
+        let attempt: Attempt, found: CGFloat
         do {
-            return try spacing(of: gray, attempt: .normal) / scale
+            (attempt, found) = (.normal, try spacing(of: gray, attempt: .normal))
         } catch {
             guard let faintGrid = try? spacing(of: gray, attempt: .faintGrid) else { throw error }
-            return faintGrid / scale
+            (attempt, found) = (.faintGrid, faintGrid)
         }
+        return wholePixelSquare(in: image, scale: scale, found: found, attempt: attempt) ?? found / scale
+    }
+
+    /// The square, in image pixels, when `found` (analysis pixels at `scale`) is two or three of them. Thin lines at
+    /// a square of 64.5 analysis pixels repeat exactly only every second square, and their square stays under
+    /// `subSquareStrength` (#78). Read again at a size where a half or a third of `found` is a whole number of
+    /// pixels, a grid's square repeats at full strength, and lines drawn between a grid's lines still don't.
+    static func wholePixelSquare(in image: CGImage, scale: CGFloat, found: CGFloat, attempt: Attempt) -> CGFloat? {
+        for divisor in [3, 2] {
+            let square = found / CGFloat(divisor)
+            let whole = square.rounded(.down)
+            guard whole >= CGFloat(minimumSpacing), square - whole >= 0.1, square - whole <= 0.9 else { continue }
+            let rescaled = scale * whole / square
+            guard let gray = try? GrayImage(image: image, scale: rescaled),
+                  let again = try? spacing(of: gray, attempt: attempt),
+                  abs(again - whole) <= whole * axisTolerance
+            else { continue }
+            return again / rescaled
+        }
+        return nil
     }
 
     /// Where a grid of `spacing` pixels lies in `image`: the distance of a column line from the left edge and of a
@@ -163,14 +184,27 @@ public enum GridDetector {
         return (CGFloat(busiest) + 0.5) * period / CGFloat(binCount)
     }
 
-    /// Improve precision by locating the farthest clear multiple of the fundamental lag.
+    /// Improve precision by locating the farthest clear multiple of the fundamental lag. The fundamental is a whole
+    /// lag, so it steps out by doubling, each step predicted from the last: predicted from the whole lag alone, the
+    /// farthest multiple of a square of 34.5 lags misses its window (#78).
     static func refine(fundamental: Int, correlation: [Double]) -> CGFloat {
-        let multiple = max(1, (correlation.count - 1 - fundamental / 2) / fundamental)
-        let expected = multiple * fundamental
-        let window = max(1, fundamental / 4)
-        let range = max(1, expected - window)...min(correlation.count - 2, expected + window)
-        let peak = range.max { correlation[$0] < correlation[$1] } ?? expected
-        return (CGFloat(peak) + parabolicOffset(correlation, at: peak)) / CGFloat(multiple)
+        let farthest = max(1, (correlation.count - 1 - fundamental / 2) / fundamental)
+        var spacing = CGFloat(fundamental)
+        var multiple = 1
+        while multiple < farthest {
+            multiple = min(farthest, multiple * 2)
+            spacing = peak(near: spacing * CGFloat(multiple), window: max(1, fundamental / 4),
+                           correlation: correlation) / CGFloat(multiple)
+        }
+        return farthest == 1 ? peak(near: spacing, window: max(1, fundamental / 4), correlation: correlation) : spacing
+    }
+
+    /// The sub-lag position of the highest correlation within `window` lags of `expected`.
+    static func peak(near expected: CGFloat, window: Int, correlation: [Double]) -> CGFloat {
+        let center = Int(expected.rounded())
+        let range = max(1, center - window)...min(correlation.count - 2, center + window)
+        let peak = range.max { correlation[$0] < correlation[$1] } ?? center
+        return CGFloat(peak) + parabolicOffset(correlation, at: peak)
     }
 
     static func highPass(_ values: [Double], radius: Int) -> [Double] {

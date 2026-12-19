@@ -29,13 +29,24 @@ import Testing
         #expect(abs(try GridDetector.spacing(in: image) - 100) < 0.5)
     }
 
-    /// Faint lines between the grid's are part of the art, not the grid: the square stays the square.
-    @Test func keepsTheSquareWithFaintHalfSquareLines() throws {
-        let image = TestSupport.halfSquareGridImage(spacing: 100, inner: .init(gray: 0.6, dashed: false))
+    /// Larger maps put a square at 2000 / 43 = 46.5 px, whose thin lines repeat exactly only every second square, or
+    /// at 34.5 px (58 across), which the whole-pixel square predicts the farthest repeat from too far off (#78).
+    @Test(arguments: [31, 43, 52, 58])
+    func detectsLargeMapGridWithThinLines(squaresAcross: Int) throws {
+        let image = TestSupport.gridImage(width: squaresAcross * 100, height: squaresAcross * 80, spacing: 100,
+                                          noise: true)
         #expect(abs(try GridDetector.spacing(in: image) - 100) < 0.5)
     }
 
-    @Test(arguments: [80.0, 100.0])
+    /// Faint lines between the grid's are part of the art, not the grid: the square stays the square. At 101 px
+    /// the half square is 50.5 px, so the second look at a whole-pixel half runs too.
+    @Test(arguments: [100.0, 101.0])
+    func keepsTheSquareWithFaintHalfSquareLines(spacing: Double) throws {
+        let image = TestSupport.halfSquareGridImage(spacing: spacing, inner: .init(gray: 0.6, dashed: false))
+        #expect(abs(try GridDetector.spacing(in: image) - spacing) < 0.5)
+    }
+
+    @Test(arguments: [80.0, 81.0, 100.0])
     func keepsTheSquareWithDashedHalfSquareLines(spacing: Double) throws {
         let image = TestSupport.halfSquareGridImage(spacing: spacing, inner: .init(gray: 0, dashed: true))
         #expect(abs(try GridDetector.spacing(in: image) - spacing) < 0.5)
