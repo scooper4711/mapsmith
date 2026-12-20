@@ -12,7 +12,9 @@ struct TilePreviewView: View {
     @GestureState private var dragTranslation: CGSize = .zero
 
     var body: some View {
-        if let preview = model.preview, let committed = model.plan {
+        if model.isCropping, model.preview != nil {
+            CropView()
+        } else if let preview = model.printedPreview, let committed = model.plan {
             GeometryReader { proxy in
                 let image = orientedPreview(preview, rotated: committed.rotated)
                 let fitted = fittedSize(CGSize(width: image.width, height: image.height), in: proxy.size)

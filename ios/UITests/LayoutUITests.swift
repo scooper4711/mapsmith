@@ -84,6 +84,28 @@ final class LayoutUITests: XCTestCase {
         keepScreenshot("Empty window, \(orientation == .portrait ? "portrait" : "landscape")")
     }
 
+    /// Dragging the crop's corner to the middle of the sample leaves a quarter of it, which fits on fewer pages.
+    func testCroppingPrintsFewerPages() {
+        launch(.landscapeLeft, arguments: ["-UITestSample"])
+        XCTAssertTrue(app.staticTexts["Grid detected: 100.0 px per square"].waitForExistence(timeout: 20),
+                      app.debugDescription)
+        XCTAssertTrue(app.staticTexts["8"].exists, app.debugDescription)
+        app.buttons["Crop"].tap()
+        let corner = app.descendants(matching: .any)["cropHandle-bottomRight"]
+        XCTAssertTrue(corner.waitForExistence(timeout: 5), app.debugDescription)
+        let opposite = app.descendants(matching: .any)["cropHandle-topLeft"]
+        let start = corner.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let middle = start.withOffset(CGVector(dx: (opposite.frame.midX - corner.frame.midX) / 2,
+                                               dy: (opposite.frame.midY - corner.frame.midY) / 2))
+        start.press(forDuration: 0.2, thenDragTo: middle)
+        keepScreenshot("Crop dragged to the middle")
+        app.buttons["cropDone"].tap()
+        let eighthPage = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: app.staticTexts["8"])
+        wait(for: [eighthPage], timeout: 10)
+        XCTAssertTrue(app.staticTexts["1"].exists, app.debugDescription)
+        keepScreenshot("Pages of the crop")
+    }
+
     private func showMap(_ orientation: UIDeviceOrientation) {
         launch(orientation, arguments: ["-UITestSample"])
         // The sample's 100 px squares are found, and the inspector shows the paper and the page count.

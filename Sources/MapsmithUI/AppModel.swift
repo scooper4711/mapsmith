@@ -38,6 +38,15 @@ final class AppModel {
     var trimAlignment = AppModel.centered
     /// Whether red squares of the scale's size are drawn over the map, while the grid check is held down.
     var showsGridCheck = false
+    /// Whether the preview shows the whole map with the crop rectangle to drag, instead of the pages.
+    var isCropping = false
+    /// The part of the map that is printed; nil prints all of it.
+    private(set) var crop: MapCrop?
+    /// The printed part of the map and of its preview: all of them, or their crop.
+    private(set) var printedImage: CGImage?
+    private(set) var printedPreview: CGImage?
+    /// The map's grid for the scale it was found for, so a crop snaps to the lines without finding them each time.
+    private var gridForSnapping: (pixelsPerInch: CGFloat, grid: MapGrid)?
 
     /// The paper and printer the tiles are planned for (Page Setup on the Mac, the paper picker on the iPad).
     let printSetup = PrintSetup()
@@ -73,6 +82,11 @@ final class AppModel {
         if let pixels = entry.pixelsPerInch(mapSize: mapPixelSize) { manualPixelsPerInch = pixels }
     }
 
+    /// The printed part's size in pixels: the crop's, or the whole map's.
+    var printedPixelSize: CGSize {
+        printedImage.map { CGSize(width: $0.width, height: $0.height) } ?? .zero
+    }
+
     /// How the map is cut into pages; nil without a map or a scale, or when the scale needs too many pages.
     var plan: TilePlan? { plan(trimAlignment: trimAlignment) }
 
@@ -81,7 +95,7 @@ final class AppModel {
         guard loadedMap != nil, let ppi = pixelsPerInch, ppi > 0 else { return nil }
         let settings = TileSettings(page: page, minimumSliverInches: CGFloat(minimumSliverInches),
                                     trimAlignment: trimAlignment)
-        return TilePlanner.plan(mapSize: mapPixelSize, pixelsPerInch: ppi, settings: settings)
+        return TilePlanner.plan(mapSize: printedPixelSize, pixelsPerInch: ppi, settings: settings)
     }
 
     static let centered = CGPoint(x: 0.5, y: 0.5)
@@ -95,7 +109,7 @@ final class AppModel {
     /// What the ink estimate depends on; it is worked out again when this changes.
     var inkEstimateKey: InkEstimate.Key? {
         guard let plan, let itemID = selectedItemID else { return nil }
-        return InkEstimate.Key(itemID: itemID, plan: plan, page: page)
+        return InkEstimate.Key(itemID: itemID, plan: plan, page: page, crop: crop)
     }
 
     var printerName: String { printSetup.printerName }
@@ -147,6 +161,10 @@ final class AppModel {
         scaleSource = nil
         manualPixelsPerInch = nil
         trimAlignment = Self.centered
+        isCropping = false
+        crop = nil
+        gridForSnapping = nil
+        showPrintedPart()
     }
 
     private func loadSelectedMap() {
@@ -167,9 +185,54 @@ final class AppModel {
             loadedMap = analysis.map
             preview = analysis.preview
             scaleSource = analysis.scale
+            showPrintedPart()
         case .failure(let error):
             errorMessage = "\(error)"
         }
+    }
+
+    // MARK: - Crop
+
+    /// Prints only `rect` of the map (its pixels, from the top left), with the edges on the grid's lines when there is
+    /// a scale; nil, or all of the map, prints all of it. The pages are centered again.
+    func setCrop(_ rect: CGRect?) {
+        let size = mapPixelSize
+        guard loadedMap != nil else { return }
+        var newCrop = rect.map { MapCrop($0, imageSize: size) }
+        if let unsnapped = newCrop, let grid = snappingGrid() {
+            newCrop = unsnapped.snapped(to: grid, imageSize: size)
+        }
+        if newCrop?.rect == CGRect(origin: .zero, size: size) { newCrop = nil }
+        guard newCrop != crop else { return }
+        crop = newCrop
+        trimAlignment = Self.centered
+        showPrintedPart()
+    }
+
+    /// The grid a crop snaps to: lines of the scale's spacing, where the map's own lines are.
+    private func snappingGrid() -> MapGrid? {
+        guard let map = loadedMap, let ppi = pixelsPerInch, ppi > 0 else { return nil }
+        if let cached = gridForSnapping, cached.pixelsPerInch == ppi { return cached.grid }
+        let origin = (try? GridDetector.origin(in: map.image, spacing: ppi)) ?? .zero
+        let grid = MapGrid(spacing: ppi, origin: origin)
+        gridForSnapping = (ppi, grid)
+        return grid
+    }
+
+    /// Cuts the map and its preview to the crop. Cropping shares the pixels, so this copies nothing.
+    private func showPrintedPart() {
+        guard let map = loadedMap, let preview else {
+            (printedImage, printedPreview) = (nil, nil)
+            return
+        }
+        guard let crop else {
+            (printedImage, printedPreview) = (map.image, preview)
+            return
+        }
+        let previewSize = CGSize(width: preview.width, height: preview.height)
+        let previewCrop = crop.scaled(by: CGFloat(preview.width) / mapPixelSize.width, imageSize: previewSize)
+        printedImage = (try? crop.image(from: map.image)) ?? map.image
+        printedPreview = (try? previewCrop.image(from: preview)) ?? preview
     }
 
     // MARK: - Ink
@@ -177,11 +240,11 @@ final class AppModel {
     /// Works out the ink the current plan needs, off the main thread. Run from a view's `task(id:)`
     /// on `inkEstimateKey`, so a newer plan cancels the estimate for an older one.
     func estimateInk() async {
-        guard let key = inkEstimateKey, let map = loadedMap else { return }
+        guard let key = inkEstimateKey, let image = printedImage else { return }
         guard inkCoverage?.key != key else { return }
         let page = self.page
         let pages = try? await Task.detached(priority: .utility) {
-            try InkCoverageEstimator.coverage(map: map.image, plan: key.plan, page: page)
+            try InkCoverageEstimator.coverage(map: image, plan: key.plan, page: page)
         }.value
         guard !Task.isCancelled, let pages, key == inkEstimateKey else { return }
         inkCoverage = InkEstimate(key: key, coverage: pages.reduce(.zero, +), pageCount: pages.count)
@@ -191,18 +254,18 @@ final class AppModel {
 
     /// Renders the tiles, then asks where to save them (the view shows the file exporter for `exportedTiles`).
     func exportPDF() {
-        guard let map = loadedMap, let plan else { return }
+        guard let image = printedImage, let plan else { return }
         let name = "\(documentTitle) tiles"
-        renderTiles(map: map, plan: plan) { [weak self] data in
+        renderTiles(image: image, plan: plan) { [weak self] data in
             self?.exportedTiles = TilesPDF(data: data, name: name)
         }
     }
 
     func printTiles() {
-        guard let map = loadedMap, let plan else { return }
+        guard let image = printedImage, let plan else { return }
         let title = documentTitle
         let printSetup = self.printSetup
-        renderTiles(map: map, plan: plan) { data in
+        renderTiles(image: image, plan: plan) { data in
             printSetup.printTiles(data, title: title)
         }
     }
@@ -213,11 +276,11 @@ final class AppModel {
         return "\(base) \(item.title)"
     }
 
-    private func renderTiles(map: LoadedMap, plan: TilePlan, then finish: @escaping @MainActor (Data) -> Void) {
+    private func renderTiles(image: CGImage, plan: TilePlan, then finish: @escaping @MainActor (Data) -> Void) {
         isBusy = true
         let page = self.page
         Task.detached(priority: .userInitiated) { [weak self] in
-            let result = Result { try TileExporter.pdfData(map: map.image, plan: plan, page: page) }
+            let result = Result { try TileExporter.pdfData(map: image, plan: plan, page: page) }
             await MainActor.run {
                 self?.isBusy = false
                 switch result {
@@ -227,17 +290,4 @@ final class AppModel {
             }
         }
     }
-}
-
-/// The ink a plan needs in all, and the plan it was worked out for.
-struct InkEstimate: Equatable {
-    struct Key: Equatable {
-        let itemID: UUID
-        let plan: TilePlan
-        let page: PageGeometry
-    }
-
-    let key: Key
-    let coverage: InkCoverage
-    let pageCount: Int
 }
