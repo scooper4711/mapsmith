@@ -132,10 +132,25 @@ struct ContentView: View {
         #endif
     }
 
+    /// Crop turns the crop mode on; in it, Done goes back to the pages and Reset to the whole map.
+    @ViewBuilder private var cropButtons: some View {
+        if model.isCropping {
+            Button("Reset Crop", systemImage: "arrow.counterclockwise") { model.setCrop(nil) }
+                .disabled(model.crop == nil)
+            Button("Done", systemImage: "checkmark") { model.isCropping = false }
+                .accessibilityIdentifier("cropDone")
+        } else {
+            Button("Crop", systemImage: "crop") { model.isCropping = true }
+                .disabled(model.preview == nil || model.isBusy)
+                .help("Choose the part of the map to print")
+        }
+    }
+
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
             if model.isBusy { ProgressView().controlSize(.small) }
             openButton
+            cropButtons
             Button("Export PDF", systemImage: "square.and.arrow.up") { model.exportPDF() }
                 .disabled(model.plan == nil || model.isBusy)
             Button("Print", systemImage: "printer") { model.printTiles() }
