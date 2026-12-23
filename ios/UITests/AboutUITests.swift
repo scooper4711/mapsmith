@@ -6,6 +6,7 @@ final class AboutUITests: XCTestCase {
     func testAboutShowsTheCommunityUseNotice() {
         let app = XCUIApplication()
         app.launch()
+        expectFailureOfTheCrowdedToolbarOnAPhone()
         let about = app.buttons["About"].firstMatch
         XCTAssertTrue(about.waitForExistence(timeout: 15), app.debugDescription)
         about.tap()

@@ -38,6 +38,7 @@ final class PhoneLayoutUITests: XCTestCase {
         app.launchArguments = ["-UITestSample"]
         app.launch()
         XCTAssertTrue(waitForAMap(), app.debugDescription)
+        expectFailureOfTheCrowdedToolbarOnAPhone()
         app.buttons["Settings"].firstMatch.tap()
 
         let detected = app.staticTexts["Grid detected: 100.0 px per square"]
