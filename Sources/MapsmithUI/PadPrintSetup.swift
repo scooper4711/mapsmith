@@ -1,6 +1,7 @@
 #if os(iOS)
 import MapsmithCore
 import Observation
+import TablesideShared
 import UIKit
 
 /// The iPad's print settings: there is no Page Setup, so the user picks the paper and the printer's unprintable
@@ -16,7 +17,7 @@ final class PrintSetup {
 
     @ObservationIgnored private let defaults: UserDefaults
 
-    var paper: PaperChoice { didSet { defaults.set(paper.rawValue, forKey: Key.paper) } }
+    var paper: StandardPaper { didSet { defaults.set(paper.rawValue, forKey: Key.paper) } }
     var marginInches: Double { didSet { defaults.set(marginInches, forKey: Key.margin) } }
     /// The printer chosen with the printer picker; empty until one is.
     private(set) var printerName: String
@@ -25,16 +26,16 @@ final class PrintSetup {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        paper = defaults.string(forKey: Key.paper).flatMap(PaperChoice.init(rawValue:))
+        paper = defaults.string(forKey: Key.paper).flatMap(StandardPaper.init(rawValue:))
             ?? .regionalDefault(regionCode: Locale.current.region?.identifier)
         // double(forKey:) also reads a number given as text, as a launch argument is.
         marginInches = defaults.object(forKey: Key.margin) == nil
-            ? Double(PaperChoice.defaultMarginInches) : defaults.double(forKey: Key.margin)
+            ? Double(StandardPaper.defaultMarginInches) : defaults.double(forKey: Key.margin)
         printerName = defaults.string(forKey: Key.printer) ?? ""
         printerURL = defaults.url(forKey: Key.printerURL)
     }
 
-    var page: PageGeometry { paper.geometry(marginInches: CGFloat(marginInches)) }
+    var page: PageGeometry { PageGeometry(paper: paper, marginInches: CGFloat(marginInches)) }
 
     var paperName: String { paper.title }
 
