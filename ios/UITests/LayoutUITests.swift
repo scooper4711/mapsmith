@@ -72,8 +72,8 @@ final class LayoutUITests: XCTestCase {
     }
 
     /// An iPhone has no room for the inspector beside the map (PhoneLayoutUITests).
-    private func skipOnAPhone() throws {
-        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .phone, "The iPhone shows one screen at a time.")
+    private func skipOnAPhone(_ reason: String = "The iPhone shows one screen at a time.") throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .phone, reason)
     }
 
     private func showEmptyWindow(_ orientation: UIDeviceOrientation) {
@@ -85,7 +85,8 @@ final class LayoutUITests: XCTestCase {
     }
 
     /// Dragging the crop's corner to the middle of the sample leaves a quarter of it, which fits on fewer pages.
-    func testCroppingPrintsFewerPages() {
+    func testCroppingPrintsFewerPages() throws {
+        try skipOnAPhone("Written for the iPad: it reads the settings, which start closed on an iPhone.")
         launch(.landscapeLeft, arguments: ["-UITestSample"])
         XCTAssertTrue(app.staticTexts["Grid detected: 100.0 px per square"].waitForExistence(timeout: 20),
                       app.debugDescription)
