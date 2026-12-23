@@ -39,12 +39,19 @@ ipad-install:
 ipad-simulator:
 	scripts/run-ipad-simulator.sh
 
-# Runs the iPad UI tests, which screenshot the window in both orientations.
+# Runs the iPad UI tests, which screenshot the window in both orientations, with tabletop-kit's script. Its header lists
+# the settings, such as IPAD_SIMULATOR and ONLY. The result bundle is ios/build/UITests.xcresult. The packages are
+# resolved first, so that after a kit update the script isn't the old version's.
+UITESTS = .build/checkouts/tabletop-kit/scripts/run-ipad-uitests.sh
+UITEST_ARGUMENTS = ios/Mapsmith.xcodeproj Mapsmith-iPad MapsmithUITests CODE_SIGNING_ALLOWED=NO
+
 ipad-uitests:
-	scripts/run-ipad-uitests.sh
+	swift package resolve
+	$(UITESTS) $(UITEST_ARGUMENTS)
 
 iphone-uitests:
-	SIMULATOR_FAMILY=iPhone scripts/run-ipad-uitests.sh
+	swift package resolve
+	SIMULATOR_FAMILY=iPhone $(UITESTS) $(UITEST_ARGUMENTS)
 
 # Redraws Resources/AppIcon.icns and the iPad's icon from scripts/make-icon.swift.
 icon:
@@ -54,6 +61,7 @@ icon:
 # `make testflight`.
 .PHONY: ipad-archive testflight
 ipad-archive:
+	swift package resolve
 	.build/checkouts/tabletop-kit/scripts/archive-ios.sh ios/Mapsmith.xcodeproj Mapsmith-iPad build/ipad
 
 # Uploads the newest build (the .ipa from ipad-archive or the .pkg from appstore) to TestFlight, with this release's
@@ -64,6 +72,7 @@ TESTFLIGHT_BUILD ?= $(shell ls -t build/ipad/export/*.ipa build/appstore/*.pkg 2
 testflight:
 	@test -f "$(TESTFLIGHT_NOTES)" || { echo "testflight failed: $(TESTFLIGHT_NOTES) not found; set TABLESIDE_STORE"; exit 1; }
 	@test -n "$(TESTFLIGHT_BUILD)" || { echo "testflight failed: no build; run make ipad-archive or make appstore"; exit 1; }
+	swift package resolve
 	.build/checkouts/tabletop-kit/scripts/testflight.sh io.github.scooper4711.Mapsmith "$(TESTFLIGHT_BUILD)" "$(TESTFLIGHT_NOTES)"
 
 clean:
