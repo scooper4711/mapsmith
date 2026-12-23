@@ -29,7 +29,7 @@ false for ordinary URLs and nothing changes.
 One type per platform with the same surface: `page`, `printerName`,
 `paperName`.
 - Mac: wraps `NSPrintInfo` as before.
-- iOS: `PadPrintSetup` keeps a `PaperChoice` (named size) and a margin in
+- iOS: `PadPrintSetup` keeps tabletop-kit's `StandardPaper` (named size) and a margin in
   `UserDefaults`; `page` is the paper inset by the margin. `TilePrinter` uses
   `UIPrintInteractionController` with a `UIPrintPageRenderer` that draws each
   tile-PDF page at the paper's origin with no scaling (printing a PDF as
@@ -58,8 +58,8 @@ window, the iPad in a sheet. Covers load through ImageIO as `CGImage`.
 
 ## Testing
 - tabletop-kit's tests cover the bridge's iOS behavior; unit tests in
-  `MapsmithCoreTests` cover the paper geometry (`PaperChoice` lives in
-  `MapsmithCore`).
+  `MapsmithCoreTests` cover the page a paper and a margin make
+  (`PageGeometry`); the paper sizes are tested in tabletop-kit.
 - `ios/UITests` opens the app in both orientations on an iPad simulator and
   screenshots the empty window and the inspector.
 - On an iPhone the split view holds one column. `ContentView` asks for the detail column

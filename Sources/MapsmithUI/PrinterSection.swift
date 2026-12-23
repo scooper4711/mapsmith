@@ -1,5 +1,6 @@
 import MapsmithCore
 import SwiftUI
+import TablesideShared
 
 #if os(macOS)
 import AppKit
@@ -41,7 +42,7 @@ struct PrinterSection: View {
         @Bindable var setup = model.printSetup
         Section {
             Picker("Paper", selection: $setup.paper) {
-                ForEach(PaperChoice.allCases) { Text($0.title).tag($0) }
+                ForEach(StandardPaper.allCases) { Text($0.title).tag($0) }
             }
             LabeledNumberField(title: "Margin (in)") {
                 TextField("Margin (in)", value: $setup.marginInches, format: .number.precision(.fractionLength(0...3)))
