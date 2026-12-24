@@ -157,35 +157,4 @@ struct PadRootView: View {
         libraryChanges = LibraryChangeObserver { [scrollkeeper] in scrollkeeper.refreshLibrary() }
     }
 }
-
-/// The system side of `ApplicationLauncher` on the iPad. Scrollkeeper there takes no requests in the background:
-/// Mapsmith reads its shared library and brings it forward with a map's download link to download it.
-struct PadLauncher: ApplicationLauncher {
-    // A literal URL that is known to parse.
-    // swiftlint:disable:next force_unwrapping
-    private static let scrollkeeperURL = URL(string: "scrollkeeper://")!
-
-    /// Scrollkeeper's folder in the App Group, which it makes on its first launch.
-    let scrollkeeperFolder: URL?
-
-    var takesRequests: Bool { false }
-
-    /// Scrollkeeper's link, when it registers one, or else its folder in the App Group, which it makes on its
-    /// first launch.
-    func isInstalled(_ bundleIdentifier: String) -> Bool {
-        if UIApplication.shared.canOpenURL(Self.scrollkeeperURL) { return true }
-        guard let folder = scrollkeeperFolder else { return false }
-        return FileManager.default.fileExists(atPath: folder.path)
-    }
-
-    func openInBackground(_ url: URL) {}
-
-    func openInForeground(_ url: URL) {
-        UIApplication.shared.open(url)
-    }
-
-    func launch(_ bundleIdentifier: String) {
-        UIApplication.shared.open(Self.scrollkeeperURL)
-    }
-}
 #endif
