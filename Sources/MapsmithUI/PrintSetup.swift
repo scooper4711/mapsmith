@@ -42,8 +42,8 @@ final class PrintSetup {
     }
 
     /// Prints a tile PDF exactly as laid out: no scaling, rotation or margins added.
-    func printTiles(_ data: Data, title: String) {
-        guard let document = PDFDocument(data: data) else { return }
+    func printTiles(_ data: Data, title: String) throws {
+        guard let document = PDFDocument(data: data) else { throw ActualSizePrintError.unreadablePDF(title: title) }
         guard let info = printInfo.copy() as? NSPrintInfo else { return }
         info.topMargin = 0
         info.bottomMargin = 0

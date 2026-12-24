@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A map without grid lines, such as walls on a textured floor or walls all of one thickness, is no longer taken for a grid and printed at a wrong scale; Mapsmith uses the scale the file declares, or asks for one when it declares none
 - The grid of a large map with thin grid lines, such as 43 or 58 squares across, is found at its true size instead of twice it or a little off
 - A typed scale such as 85 px per square stays 85 instead of turning into 85.01 when you leave the field
+- When a map's pages can't be printed, Mapsmith says so instead of doing nothing
 
 ## [2.2.0] - 2026-12-06
 
