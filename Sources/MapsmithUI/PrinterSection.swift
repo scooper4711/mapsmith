@@ -45,7 +45,8 @@ struct PrinterSection: View {
                 ForEach(StandardPaper.allCases) { Text($0.title).tag($0) }
             }
             LabeledNumberField(title: "Margin (in)") {
-                TextField("Margin (in)", value: $setup.marginInches, format: .number.precision(.fractionLength(0...3)))
+                NumberField(title: "Margin (in)", value: $setup.marginInches,
+                            format: .number.precision(.fractionLength(0...3)))
             }
             LabeledContent("Printable area", value: model.page.imageableSizeInches.inchesText)
             LabeledContent("Printer", value: model.printerName.isEmpty ? "None chosen" : model.printerName)

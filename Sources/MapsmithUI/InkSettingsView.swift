@@ -14,8 +14,8 @@ struct InkSettingsView: View {
     @ScaledMetric private var priceWidth: CGFloat = 114
     @ScaledMetric private var pagesWidth: CGFloat = 72
     #else
-    private let priceWidth: CGFloat = 90
-    private let pagesWidth: CGFloat = 70
+    private let priceWidth: CGFloat = 102
+    private let pagesWidth: CGFloat = 82
     #endif
 
     var body: some View {
@@ -106,7 +106,7 @@ struct InkSettingsView: View {
     }
 
     private func priceField(_ cartridge: Binding<InkCartridge>) -> some View {
-        TextField("Price", value: cartridge.price, format: .currency(code: Self.currencyCode))
+        NumberField(title: "Price", value: cartridge.price, format: .currency(code: Self.currencyCode))
             .labelsHidden()
             .textFieldStyle(.roundedBorder)
             .multilineTextAlignment(.trailing)
@@ -116,7 +116,7 @@ struct InkSettingsView: View {
 
     private func pagesField(_ cartridge: Binding<InkCartridge>) -> some View {
         HStack {
-            TextField("Pages", value: cartridge.ratedPages, format: .number)
+            NumberField(title: "Pages", value: cartridge.ratedPages, format: .number)
                 .labelsHidden()
                 .textFieldStyle(.roundedBorder)
                 .multilineTextAlignment(.trailing)
