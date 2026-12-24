@@ -12,6 +12,8 @@ can override the scale when detection is wrong or fails.
 - R2.1 The user can enter the scale as pixels per square, or as the number of
   1-inch squares across or down the map. Each field shows the detected value
   as its placeholder and, once a scale is entered, the value that scale gives.
+  The fields have a border, also while the scale is detected, so they don't look
+  like the facts beside them (#113).
 - R2.2 What is typed is used once typing pauses (0.6 s) or on Return, so typing
   150 doesn't recalculate the pages at 1 and 15 along the way.
 - R2.3 An entry that gives no usable scale (zero, negative, empty squares) is

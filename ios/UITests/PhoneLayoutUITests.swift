@@ -91,10 +91,18 @@ final class PhoneLayoutUITests: XCTestCase {
         let pages = app.staticTexts.matching(identifier: "pages")
         XCTAssertEqual(pages.count, 4, app.debugDescription)
         for label in pages.allElementsBoundByIndex {
+            // On a small iPhone the last rows start below the screen's edge: the form scrolls to them.
+            for _ in 0..<5 where !label.isHittable { scrollDownALittle() }
             XCTAssertTrue(label.isHittable, "A \"pages\" label is out of view\n\(app.debugDescription)")
         }
         XCTAssertLessThan(black.frame.height, 44, "A cartridge's name wraps\n\(app.debugDescription)")
         keepScreenshot("iPhone ink prices")
+    }
+
+    /// A short drag, since a swipe can go past a row.
+    private func scrollDownALittle() {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -120)))
     }
 
     /// Print is enabled once a map is loaded and cut into pages.

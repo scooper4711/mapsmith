@@ -63,6 +63,7 @@ extension DeferredNumberField where Accessory == EmptyView {
 
 /// A number field with its title beside it, and an optional accessory after the number. A Mac form shows a text
 /// field's title; an iOS form doesn't, so there the title is a label of its own and the number sits on the right.
+/// The number has a border: without one it looks like the facts beside it, a detected number most of all (#113).
 struct LabeledNumberField<Field: View, Accessory: View>: View {
     let title: String
     @ViewBuilder let field: () -> Field
@@ -73,10 +74,11 @@ struct LabeledNumberField<Field: View, Accessory: View>: View {
         LabeledContent(title) {
             HStack {
                 field()
+                    .textFieldStyle(.roundedBorder)
                     .multilineTextAlignment(.trailing)
                     .keyboardType(.decimalPad)
                     // Narrow, so the title gets the room and isn't cut short.
-                    .frame(maxWidth: 64)
+                    .frame(maxWidth: 80)
                 accessory()
             }
         }
@@ -84,6 +86,7 @@ struct LabeledNumberField<Field: View, Accessory: View>: View {
         // On the number's baseline: a narrow form wraps the title to two lines and puts the number on the first.
         HStack(alignment: .firstTextBaseline) {
             field()
+                .textFieldStyle(.roundedBorder)
             accessory()
         }
         #endif

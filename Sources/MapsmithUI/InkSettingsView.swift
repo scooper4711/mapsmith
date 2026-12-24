@@ -8,6 +8,15 @@ struct InkSettingsView: View {
 
     @State private var printer = InkPrinterChoice.initialPrinter
     @State private var draft = InkSet(cartridges: [])
+    // Room for 12 499,00 kr and 10 000 inside the border. On iOS the widths grow with the text size; the Mac's text is
+    // smaller.
+    #if os(iOS)
+    @ScaledMetric private var priceWidth: CGFloat = 114
+    @ScaledMetric private var pagesWidth: CGFloat = 72
+    #else
+    private let priceWidth: CGFloat = 90
+    private let pagesWidth: CGFloat = 70
+    #endif
 
     var body: some View {
         Form {
@@ -59,7 +68,8 @@ struct InkSettingsView: View {
                 Text(cartridge.wrappedValue.name)
                     .frame(minWidth: 60, idealWidth: 60, maxWidth: .infinity, alignment: .leading)
                 inkPicker(cartridge).frame(width: 140)
-                yieldFields(cartridge)
+                priceField(cartridge)
+                pagesField(cartridge)
             }
             VStack(alignment: .leading) {
                 HStack {
@@ -67,10 +77,18 @@ struct InkSettingsView: View {
                     Spacer()
                     inkPicker(cartridge)
                 }
-                HStack {
-                    Spacer()
-                    yieldFields(cartridge)
+                // Under each other where large text leaves no room side by side.
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        priceField(cartridge)
+                        pagesField(cartridge)
+                    }
+                    VStack(alignment: .trailing) {
+                        priceField(cartridge)
+                        pagesField(cartridge)
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
     }
@@ -87,18 +105,24 @@ struct InkSettingsView: View {
             """)
     }
 
-    @ViewBuilder
-    private func yieldFields(_ cartridge: Binding<InkCartridge>) -> some View {
+    private func priceField(_ cartridge: Binding<InkCartridge>) -> some View {
         TextField("Price", value: cartridge.price, format: .currency(code: Self.currencyCode))
             .labelsHidden()
+            .textFieldStyle(.roundedBorder)
             .multilineTextAlignment(.trailing)
-            .frame(width: 90)
+            .frame(width: priceWidth)
             .disabled(cartridge.wrappedValue.ink == .unused)
-        TextField("Pages", value: cartridge.ratedPages, format: .number)
-            .labelsHidden()
-            .multilineTextAlignment(.trailing)
-            .frame(width: 70)
-        Text("pages").foregroundStyle(.secondary)
+    }
+
+    private func pagesField(_ cartridge: Binding<InkCartridge>) -> some View {
+        HStack {
+            TextField("Pages", value: cartridge.ratedPages, format: .number)
+                .labelsHidden()
+                .textFieldStyle(.roundedBorder)
+                .multilineTextAlignment(.trailing)
+                .frame(width: pagesWidth)
+            Text("pages").foregroundStyle(.secondary).fixedSize()
+        }
     }
 
     private func loadDraft() {

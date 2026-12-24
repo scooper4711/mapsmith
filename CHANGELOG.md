@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The grid of a large map with thin grid lines, such as 43 or 58 squares across, is found at its true size instead of twice it or a little off
 - A typed scale such as 85 px per square stays 85 instead of turning into 85.01 when you leave the field
 - When a map's pages can't be printed, Mapsmith says so instead of doing nothing
+- The numbers you can change, such as Pixels per square and Margin, have a border, so they no longer look like the facts beside them
 
 ## [2.2.0] - 2026-12-06
 
