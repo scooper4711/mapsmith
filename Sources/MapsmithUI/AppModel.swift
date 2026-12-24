@@ -265,8 +265,12 @@ final class AppModel {
         guard let image = printedImage, let plan else { return }
         let title = documentTitle
         let printSetup = self.printSetup
-        renderTiles(image: image, plan: plan) { data in
-            printSetup.printTiles(data, title: title)
+        renderTiles(image: image, plan: plan) { [weak self] data in
+            do {
+                try printSetup.printTiles(data, title: title)
+            } catch {
+                self?.errorMessage = error.localizedDescription
+            }
         }
     }
 

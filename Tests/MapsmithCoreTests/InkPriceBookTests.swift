@@ -1,16 +1,16 @@
-import Foundation
+import TablesideShared
 import Testing
 @testable import MapsmithCore
 
 @MainActor @Suite struct InkPriceBookTests {
     @Test func aPrinterWithoutSavedPricesHasNone() {
-        let book = InkPriceBook(storage: MemoryStorage())
+        let book = InkPriceBook(storage: InMemorySettingsStorage())
         #expect(book.savedSet(for: "Nick Canon") == nil)
         #expect(book.completeSet(for: "Nick Canon") == nil)
     }
 
     @Test func savedPricesAreKeptPerPrinterAcrossLaunches() {
-        let storage = MemoryStorage()
+        let storage = InMemorySettingsStorage()
         InkPriceBook(storage: storage).save(InkSetTests.canonXL, for: "Nick Canon")
 
         let relaunched = InkPriceBook(storage: storage)
@@ -20,22 +20,9 @@ import Testing
     }
 
     @Test func anIncompleteSetIsSavedButNotUsedForEstimates() {
-        let book = InkPriceBook(storage: MemoryStorage())
+        let book = InkPriceBook(storage: InMemorySettingsStorage())
         book.save(InkSet.defaults(from: []), for: "Nick Canon")
         #expect(book.savedSet(for: "Nick Canon") != nil)
         #expect(book.completeSet(for: "Nick Canon") == nil)
-    }
-}
-
-/// Ink sets kept in memory only.
-private final class MemoryStorage: InkPriceStorage {
-    private var values: [String: Any] = [:]
-
-    func data(forKey defaultName: String) -> Data? {
-        values[defaultName] as? Data
-    }
-
-    func set(_ value: Any?, forKey defaultName: String) {
-        values[defaultName] = value
     }
 }

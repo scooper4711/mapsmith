@@ -54,8 +54,9 @@ final class PrintSetup {
         }
     }
 
-    func printTiles(_ data: Data, title: String) {
-        TilePrinter.print(data, title: title, paperSize: paper.size, printerURL: printerURL)
+    /// Shows the print panel for a tile PDF, which prints exactly as laid out.
+    func printTiles(_ data: Data, title: String) throws {
+        try ActualSizePrinter(paperSize: paper.size, printerURL: printerURL).print(data, title: title)
     }
 
     private func remember(_ printer: UIPrinter) {

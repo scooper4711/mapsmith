@@ -1,26 +1,17 @@
 import Foundation
 import Observation
-
-/// Where the ink sets are kept: `UserDefaults` in the app. The requirements are the `UserDefaults` methods the book
-/// calls, so it conforms as it is. Tests keep theirs in memory, since every `UserDefaults` suite leaves a file in
-/// `~/Library/Preferences` that nothing deletes.
-public protocol InkPriceStorage: AnyObject {
-    func data(forKey defaultName: String) -> Data?
-    func set(_ value: Any?, forKey defaultName: String)
-}
-
-extension UserDefaults: InkPriceStorage {}
+import TablesideShared
 
 /// The ink sets the user has entered, one per printer, kept in `UserDefaults`.
 @MainActor @Observable
 public final class InkPriceBook {
     static let keyPrefix = "inkSet."
 
-    @ObservationIgnored private let storage: any InkPriceStorage
+    @ObservationIgnored private let storage: any SettingsStorage
     /// Bumped on every save, so views reading a set update when it changes.
     private var revision = 0
 
-    public init(storage: any InkPriceStorage = UserDefaults.standard) {
+    public init(storage: any SettingsStorage = UserDefaultsStorage.standard) {
         self.storage = storage
     }
 
