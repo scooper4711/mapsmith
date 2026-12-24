@@ -66,7 +66,7 @@ The iPad app (it runs on the iPhone too) prints the same true-scale pages. The d
 - **Open** a PDF or image from the file browser, from Files or another app's share sheet (*Open in Mapsmith*), or
   by dropping it on the window. One map is shown at a time.
 - **Open from Scrollkeeper** lists the maps in the library Scrollkeeper on the iPad shares, and opens those it has
-  downloaded. Scrollkeeper on the iPad takes no requests, so download a map there first.
+  downloaded. For any other map, Download in Scrollkeeper switches to Scrollkeeper, which downloads it.
 - The iPad has no Page Setup: choose the **paper** and the printer's **margin** (¼ in suits most printers) in the
   inspector. Every page prints at 100%, whatever the printer's printable area.
 - **Ink Prices** (the drop in the toolbar) holds the cartridge prices for the printer chosen in the inspector.
@@ -75,19 +75,12 @@ The iPad app (it runs on the iPhone too) prints the same true-scale pages. The d
 
 macOS 15 or later, or iPadOS (or iOS) 18 or later.
 
-## Installing a release
+## Installing
 
-Download the disk image from the [releases page](https://github.com/scooper4711/mapsmith/releases), open it
-and drag Mapsmith to Applications.
+Get Mapsmith from the [App Store](https://apps.apple.com/app/id6832748149), for the Mac, the iPad and the iPhone.
+Updates come from there too.
 
-Releases are signed with the Developer ID and notarized by Apple, so macOS opens them like any other app. Older
-releases aren't, and macOS blocks them the first time:
-
-1. Open Mapsmith once. macOS says it cannot be opened; click Done.
-2. Open System Settings › Privacy & Security and scroll down to the message about Mapsmith.
-3. Click Open Anyway and confirm.
-
-After that it opens normally.
+The disk images on the [releases page](https://github.com/scooper4711/mapsmith/releases) end with version 2.1.0.
 
 ## Tableside Toolkit
 
