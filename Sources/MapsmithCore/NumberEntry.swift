@@ -18,25 +18,27 @@ where Format.FormatOutput == String, Format.FormatInput: Equatable {
     /// What the field shows; typing changes it.
     public var text: String
     private let format: Format
-    /// The text last made from a number: text that still equals it wasn't typed.
-    private var shown: String
+    /// The number last passed on or set elsewhere, as the field writes it. Typing is compared with this one, not with
+    /// the value last drawn, which can be older: a number typed and changed back would be missed.
+    private var latest: String
     /// Numbers passed on that haven't come back as the value yet, oldest first, as the field writes them: a number
     /// may come back with a rounding error.
     private var awaited: [String] = []
 
     public init(_ value: Number?, format: Format) {
         self.format = format
-        shown = value.map(format.format) ?? ""
-        text = shown
+        latest = value.map(format.format) ?? ""
+        text = latest
     }
 
-    /// The number typed since the last call, unless the field would show `value` the same way. Text that is no number
-    /// asks for nothing.
-    public mutating func takeTyped(over value: Number?) -> Edit {
-        guard text != shown else { return .none }
+    /// The number typed since the last call, unless the field would write it the same way as the latest one. Text that
+    /// is no number asks for nothing.
+    public mutating func takeTyped() -> Edit {
+        guard text != latest else { return .none }
         let typed = number
-        guard typed != nil || isEmpty, written(typed) != written(value) else { return .none }
-        if awaited.last != written(typed) { awaited.append(written(typed)) }
+        guard typed != nil || isEmpty, written(typed) != latest else { return .none }
+        latest = written(typed)
+        awaited.append(latest)
         return .use(typed)
     }
 
@@ -52,7 +54,7 @@ where Format.FormatOutput == String, Format.FormatInput: Equatable {
 
     /// Typing ended: the text is written out as the number it stands for, or as `value` when it is none.
     public mutating func finish(over value: Number?) {
-        guard text != shown else { return }
+        guard isEmpty || text != latest else { return awaited = [] }
         write(number ?? value)
     }
 
@@ -64,7 +66,7 @@ where Format.FormatOutput == String, Format.FormatInput: Equatable {
 
     private mutating func write(_ value: Number?) {
         awaited = []
-        shown = written(value)
-        text = shown
+        latest = written(value)
+        text = latest
     }
 }

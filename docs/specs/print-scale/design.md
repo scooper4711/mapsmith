@@ -11,6 +11,8 @@
   older number while keys arrived (#115), so the text is the field's own. A
   number passed on is awaited: when it comes back as the value, the text stays;
   a number set elsewhere replaces it.
+  Typing is compared with the number last passed on or set elsewhere, not with
+  the one last drawn, so a number typed and changed back is passed on too.
 - `NumberField` is the SwiftUI field around it, for every number the user can
   change. `DeferredNumberField`, the three scale fields, passes a number on after
   0.6 s without a change (a `.task(id: text)` that sleeps), or at once on Return

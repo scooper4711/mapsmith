@@ -34,7 +34,7 @@ where Format.FormatOutput == String, Format.FormatInput: Equatable {
     }
 
     private func useTyped() {
-        if case .use(let number) = entry.takeTyped(over: value) { use(number) }
+        if case .use(let number) = entry.takeTyped() { use(number) }
     }
 
     private func finish() {
