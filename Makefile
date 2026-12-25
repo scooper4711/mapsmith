@@ -1,4 +1,4 @@
-.PHONY: build test lint coverage app run install dmg appstore icon ipad-install ipad-simulator ipad-uitests iphone-uitests clean
+.PHONY: build test lint lint-staged hooks coverage app run install dmg appstore icon ipad-install ipad-simulator ipad-uitests iphone-uitests clean
 
 build:
 	swift build
@@ -8,6 +8,14 @@ test:
 
 lint:
 	swiftlint --strict --quiet
+
+# What the pre-commit hook runs: fails only for problems in the files the commit holds.
+lint-staged:
+	@scripts/lint-staged.sh
+
+# Turns on the pre-commit hook in .githooks for this clone and all its worktrees.
+hooks:
+	git config core.hooksPath .githooks
 
 # Runs the tests and fails when MapsmithCore's line or region coverage is below 80%.
 coverage:
