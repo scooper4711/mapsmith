@@ -116,6 +116,27 @@ struct NumberEntryTests {
         #expect(margin.text == "0,25")
     }
 
+    @Test("After a refused number the next one typed is asked for, the old one too", arguments: ["0,25", "0,3"])
+    func typedAfterRefusal(next: String) throws {
+        var margin = NumberEntry(0.25, format: decimals)
+        margin.text = ""
+        #expect(margin.takeTyped() == .use(nil))
+        margin.text = next
+        #expect(try margin.takeTyped() == .use(decimals.parseStrategy.parse(next)))
+        margin.finish(over: 0.25)
+        #expect(margin.text == next)
+    }
+
+    @Test("A digit deleted and typed again is used")
+    func digitTypedAgain() {
+        var pages = NumberEntry(12, format: decimals)
+        pages.text = "1"
+        #expect(pages.takeTyped() == .use(1))
+        pages.show(1)
+        pages.text = "12"
+        #expect(pages.takeTyped() == .use(12))
+    }
+
     @Test("Text that is no number asks for nothing and gives way to the value")
     func noNumber() {
         var margin = NumberEntry(0.25, format: decimals)
