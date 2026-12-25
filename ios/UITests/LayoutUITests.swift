@@ -107,6 +107,23 @@ final class LayoutUITests: XCTestCase {
         keepScreenshot("Pages of the crop")
     }
 
+    /// VoiceOver reads a field by its name; without one it says only the number (#115).
+    func testNumberFieldsHaveNames() throws {
+        try skipOnAPhone()
+        showMap(.portrait)
+        for name in ["Margin (in)", "Pixels per square", "Squares across", "Squares down", "Skip strips under (in)"] {
+            XCTAssertEqual(app.textFields.matching(identifier: name).count, 1, "\(name)\n\(app.debugDescription)")
+        }
+    }
+
+    func testInkPriceFieldsHaveNames() {
+        launch(.portrait, arguments: ["-UITestSample"])
+        app.buttons["Ink Prices"].tap()
+        XCTAssertTrue(app.staticTexts["Black"].firstMatch.waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertEqual(app.textFields.matching(identifier: "Price").count, 4, app.debugDescription)
+        XCTAssertEqual(app.textFields.matching(identifier: "Pages").count, 4, app.debugDescription)
+    }
+
     private func showMap(_ orientation: UIDeviceOrientation) {
         launch(orientation, arguments: ["-UITestSample"])
         // The sample's 100 px squares are found, and the inspector shows the paper and the page count.

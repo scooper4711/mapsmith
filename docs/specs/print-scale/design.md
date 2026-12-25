@@ -6,7 +6,15 @@
   `squares(mapSize:pixelsPerInch:)` goes the other way for display.
 - `AppModel.setScale(_:)` sets `manualPixelsPerInch` from an entry (nil clears
   it); `mapPixelSize` is the loaded map's size.
-- `DeferredNumberField` keeps its own draft and commits it after
-  `DeferredNumberField.pause` without a change (a `.task(id: draft)` that
-  sleeps), or at once on Return. It takes the model's value again whenever that
-  changes, so the three fields stay in step.
+- `NumberEntry` (MapsmithCore) is a number field's text and the number it stands
+  for. A SwiftUI field bound to the number itself could be drawn again with an
+  older number while keys arrived (#115), so the text is the field's own. A
+  number passed on is awaited: when it comes back as the value, the text stays;
+  a number set elsewhere replaces it.
+  Typing is compared with the number last passed on or set elsewhere, not with
+  the one last drawn, so a number typed and changed back is passed on too.
+- `NumberField` is the SwiftUI field around it, for every number the user can
+  change. `DeferredNumberField`, the three scale fields, passes a number on after
+  0.6 s without a change (a `.task(id: text)` that sleeps), or at once on Return
+  and when the field loses focus. All three take the model's value whenever that
+  changes, so they stay in step.

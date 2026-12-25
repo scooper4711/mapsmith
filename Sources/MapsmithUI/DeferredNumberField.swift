@@ -1,20 +1,56 @@
+import MapsmithCore
 import SwiftUI
 
-/// What every deferred number field shares.
-enum DeferredNumber {
-    static let pause = Duration.milliseconds(600)
-    /// Decimals shown.
-    static let fractionDigits = 2
-    static let format = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...fractionDigits))
+/// A number field that keeps what is typed until typing ends, whatever SwiftUI redraws meanwhile (#115). `NumberEntry`
+/// holds the text; a field bound to the number itself can lose digits that are typed quickly.
+struct NumberField<Format: ParseableFormatStyle>: View
+where Format.FormatOutput == String, Format.FormatInput: Equatable {
+    let title: String
+    /// The value set elsewhere; nil shows the prompt.
+    let value: Format.FormatInput?
+    /// Nil leaves the title as the prompt. An empty one takes its place, and on iOS a field without a label of its own
+    /// then has no name for VoiceOver.
+    let prompt: String?
+    /// How long typing rests before the number is used; nil uses each number at once.
+    let pause: Duration?
+    let use: (Format.FormatInput?) -> Void
+    @State private var entry: NumberEntry<Format>
+    @FocusState private var isFocused: Bool
 
-    /// Whether two values look the same in the field. Focus passing through a field writes back the number as
-    /// shown, and that rounding isn't an edit: 2184 px at 85 px a square shows 25.69 squares, which taken as typed
-    /// would make the scale 85.01. The price: retyping what the field shows doesn't change the value behind it
-    /// (85.004 shows as 85 and stays 85.004), which at under 0.005 px a square makes no difference to a print.
-    static func showSame(_ first: Double?, _ second: Double?) -> Bool {
-        guard let first, let second else { return first == nil && second == nil }
-        let factor = pow(10, Double(fractionDigits))
-        return (first * factor).rounded() == (second * factor).rounded()
+    init(title: String, value: Format.FormatInput?, format: Format, prompt: String? = nil, pause: Duration? = nil,
+         use: @escaping (Format.FormatInput?) -> Void) {
+        (self.title, self.value, self.prompt, self.pause, self.use) = (title, value, prompt, pause, use)
+        _entry = State(initialValue: NumberEntry(value, format: format))
+    }
+
+    var body: some View {
+        TextField(title, text: $entry.text, prompt: prompt.map { Text($0) })
+            .focused($isFocused)
+            .onSubmit { finish() }
+            .onChange(of: isFocused) { if !isFocused { finish() } }
+            .onChange(of: value) { entry.show(value) }
+            .task(id: entry.text) {
+                if let pause { try? await Task.sleep(for: pause) }
+                if !Task.isCancelled { useTyped() }
+            }
+    }
+
+    private func useTyped() {
+        if case .use(let number) = entry.takeTyped() { use(number) }
+    }
+
+    private func finish() {
+        useTyped()
+        entry.finish(over: value)
+    }
+}
+
+extension NumberField {
+    /// A field for a number that can't be missing: emptying the field leaves the number as it was.
+    init(title: String, value: Binding<Format.FormatInput>, format: Format) {
+        self.init(title: title, value: value.wrappedValue, format: format) { typed in
+            if let typed { value.wrappedValue = typed }
+        }
     }
 }
 
@@ -27,7 +63,6 @@ struct DeferredNumberField<Accessory: View>: View {
     let prompt: String
     let commit: (Double?) -> Void
     let accessory: Accessory
-    @State private var draft: Double?
 
     init(title: String, value: Double?, prompt: String, commit: @escaping (Double?) -> Void,
          @ViewBuilder accessory: () -> Accessory) {
@@ -37,21 +72,11 @@ struct DeferredNumberField<Accessory: View>: View {
 
     var body: some View {
         LabeledNumberField(title: title) {
-            TextField(title, value: $draft, format: DeferredNumber.format, prompt: Text(prompt))
+            NumberField(title: title, value: value, format: .number.precision(.fractionLength(0...2)), prompt: prompt,
+                        pause: .milliseconds(600), use: commit)
         } accessory: {
             accessory
         }
-            .onSubmit { commitDraft() }
-            .onChange(of: value, initial: true) { draft = value }
-            .task(id: draft) {
-                guard !DeferredNumber.showSame(draft, value) else { return }
-                try? await Task.sleep(for: DeferredNumber.pause)
-                if !Task.isCancelled { commitDraft() }
-            }
-    }
-
-    private func commitDraft() {
-        if !DeferredNumber.showSame(draft, value) { commit(draft) }
     }
 }
 

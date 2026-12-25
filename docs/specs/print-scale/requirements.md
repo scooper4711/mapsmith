@@ -16,6 +16,9 @@ can override the scale when detection is wrong or fails.
   like the facts beside them (#113).
 - R2.2 What is typed is used once typing pauses (0.6 s) or on Return, so typing
   150 doesn't recalculate the pages at 1 and 15 along the way.
+- R2.2.1 What is typed stays in the field until typing ends, however quickly it is
+  typed: nothing that is drawn again meanwhile brings an older number back. The
+  margin, the narrowest strip and the ink prices and pages do the same (#115).
 - R2.3 An entry that gives no usable scale (zero, negative, empty squares) is
   ignored. Clearing the field, or Use Detected Scale, goes back to the detected
   scale.
