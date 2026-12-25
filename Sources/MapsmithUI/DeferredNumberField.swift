@@ -8,21 +8,23 @@ where Format.FormatOutput == String, Format.FormatInput: Equatable {
     let title: String
     /// The value set elsewhere; nil shows the prompt.
     let value: Format.FormatInput?
-    let prompt: String
+    /// Nil leaves the title as the prompt. An empty one takes its place, and on iOS a field without a label of its own
+    /// then has no name for VoiceOver.
+    let prompt: String?
     /// How long typing rests before the number is used; nil uses each number at once.
     let pause: Duration?
     let use: (Format.FormatInput?) -> Void
     @State private var entry: NumberEntry<Format>
     @FocusState private var isFocused: Bool
 
-    init(title: String, value: Format.FormatInput?, format: Format, prompt: String = "", pause: Duration? = nil,
+    init(title: String, value: Format.FormatInput?, format: Format, prompt: String? = nil, pause: Duration? = nil,
          use: @escaping (Format.FormatInput?) -> Void) {
         (self.title, self.value, self.prompt, self.pause, self.use) = (title, value, prompt, pause, use)
         _entry = State(initialValue: NumberEntry(value, format: format))
     }
 
     var body: some View {
-        TextField(title, text: $entry.text, prompt: Text(prompt))
+        TextField(title, text: $entry.text, prompt: prompt.map { Text($0) })
             .focused($isFocused)
             .onSubmit { finish() }
             .onChange(of: isFocused) { if !isFocused { finish() } }
