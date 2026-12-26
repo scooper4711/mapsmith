@@ -15,26 +15,14 @@ struct TilePreviewView: View {
         if model.isCropping, model.preview != nil {
             CropView()
         } else if let preview = model.printedPreview, let committed = model.plan {
-            GeometryReader { proxy in
-                let image = orientedPreview(preview, rotated: committed.rotated)
-                let fitted = fittedSize(CGSize(width: image.width, height: image.height), in: proxy.size)
-                let scale = fitted.width / committed.mapSize.width
-                let plan = draggedPlan(committed, scale: scale)
-                ZStack(alignment: .topLeading) {
-                    Image(decorative: image, scale: 1).resizable().frame(width: fitted.width, height: fitted.height)
-                    TileOverlay(plan: plan, size: fitted)
-                    if model.showsGridCheck {
-                        GridCheckOverlay(layout: gridCheckLayout(image: image, plan: plan, size: fitted))
-                            .frame(width: fitted.width, height: fitted.height)
-                    }
+            VStack(spacing: 12) {
+                pages(of: committed, over: preview)
+                if committed.trimmedSlack != .zero {
+                    Text("Drag the map to choose which edge is trimmed.")
+                        .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        // Two lines at most on a small iPhone, so the map keeps its room; Settings say it full size.
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 }
-                .frame(width: fitted.width, height: fitted.height)
-                .offset(TrimDrag.shift(of: plan, scale: scale))
-                .shadow(radius: 4)
-                .contentShape(Rectangle())
-                .gesture(trimDrag(plan: plan, scale: scale), isEnabled: plan.trimmedSlack != .zero)
-                .modifier(GrabPointer(isEnabled: plan.trimmedSlack != .zero))
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .padding(24)
         } else if model.isBusy {
@@ -53,6 +41,31 @@ struct TilePreviewView: View {
         } else {
             ContentUnavailableView("Select a Map", systemImage: "square.grid.3x3",
                                    description: Text("Pick a map on the left to split it into printer pages."))
+        }
+    }
+
+    /// The map with the pages over it; a drag moves the map when an edge is trimmed.
+    private func pages(of committed: TilePlan, over preview: CGImage) -> some View {
+        GeometryReader { proxy in
+            let image = orientedPreview(preview, rotated: committed.rotated)
+            let fitted = fittedSize(CGSize(width: image.width, height: image.height), in: proxy.size)
+            let scale = fitted.width / committed.mapSize.width
+            let plan = draggedPlan(committed, scale: scale)
+            ZStack(alignment: .topLeading) {
+                Image(decorative: image, scale: 1).resizable().frame(width: fitted.width, height: fitted.height)
+                TileOverlay(plan: plan, size: fitted)
+                if model.showsGridCheck {
+                    GridCheckOverlay(layout: gridCheckLayout(image: image, plan: plan, size: fitted))
+                        .frame(width: fitted.width, height: fitted.height)
+                }
+            }
+            .frame(width: fitted.width, height: fitted.height)
+            .offset(TrimDrag.shift(of: plan, scale: scale))
+            .shadow(radius: 4)
+            .contentShape(Rectangle())
+            .gesture(trimDrag(plan: plan, scale: scale), isEnabled: plan.trimmedSlack != .zero)
+            .modifier(GrabPointer(isEnabled: plan.trimmedSlack != .zero))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 

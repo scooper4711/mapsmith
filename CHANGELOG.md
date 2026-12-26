@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On the iPad and iPhone, Open from Scrollkeeper is under Open in the toolbar while a map is open, and in the iPad's File menu with Open… (Shift-Command-O and Command-O)
 
 ### Changed
+- When a thin edge strip is skipped, a line under the map says that you can drag it to choose the edge
+- On the Mac and the iPad, the button that draws red squares over the map says what it does: Hold to Check Squares
 - On an iPhone held upright, Print comes right after Open in the toolbar, so it stays in view on every iPhone; what doesn't fit, such as Ink Prices and About, is under More. The file's name no longer takes room there
 
 ### Fixed
@@ -24,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - When a map's pages can't be printed, Mapsmith says so instead of doing nothing
 - The numbers you can change, such as Pixels per square and Margin, have a border, so they no longer look like the facts beside them
 - A number typed very quickly, such as a margin or an ink price, no longer turns back into the old one
+- A scale of 0, which Mapsmith can't use, no longer stays in the field; it shows the scale in use again
 
 ## [2.2.0] - 2026-12-06
 

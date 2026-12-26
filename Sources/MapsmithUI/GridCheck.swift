@@ -7,24 +7,36 @@ struct GridCheckButton: View {
     @Environment(AppModel.self) private var model
     /// Where the settings are a sheet over the map, holding the button would hide the squares it draws.
     @Environment(\.settingsAreBesideTheMap) private var isBesideTheMap
+    private let shape = RoundedRectangle(cornerRadius: 8)
 
     var body: some View {
         if isBesideTheMap { button }
     }
 
     private var button: some View {
-        Image(systemName: "grid")
-            .foregroundStyle(model.showsGridCheck ? Color.red : Color.accentColor)
-            .padding(4)
-            .contentShape(Rectangle())
-            .onLongPressGesture(minimumDuration: .infinity, perform: {},
-                                onPressingChanged: { model.showsGridCheck = $0 })
-            .disabled(model.plan == nil)
-            .help("Hold to draw squares of this size over the map")
-            .accessibilityLabel("Check Squares")
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction { model.showsGridCheck.toggle() }
-            .accessibilityIdentifier("gridCheck")
+        // Not a Label, which a form gives a wide icon column: the words then wrap beside a map on the iPad.
+        HStack(spacing: 6) {
+            Image(systemName: "grid")
+            Text("Hold to Check Squares")
+        }
+        .font(.subheadline)
+        .foregroundStyle(model.showsGridCheck ? Color.red : Color.accentColor)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(.quaternary, in: shape)
+        .contentShape(shape)
+        .onLongPressGesture(minimumDuration: .infinity, perform: {},
+                            onPressingChanged: { model.showsGridCheck = $0 })
+        .disabled(model.plan == nil)
+        .opacity(model.plan == nil ? 0.5 : 1)
+        .help("Hold to draw squares of this size over the map")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Check Squares")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { model.showsGridCheck.toggle() }
+        .accessibilityIdentifier("gridCheck")
+        // The line under the row starts at the button, not at its words.
+        .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
     }
 }
 

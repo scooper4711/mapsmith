@@ -48,6 +48,21 @@ final class PhoneLayoutUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Crop"].waitForExistence(timeout: 10), app.debugDescription)
     }
 
+    /// Only a map with a trimmed edge can be dragged, and says so (#114).
+    func testAMapWithATrimmedEdgeSaysItCanBeDragged() {
+        let hint = app.staticTexts["Drag the map to choose which edge is trimmed."]
+        app.launchArguments = ["-UITestSample"]
+        app.launch()
+        XCTAssertTrue(waitForAMap(), app.debugDescription)
+        XCTAssertFalse(hint.exists, app.debugDescription)
+
+        app.launchArguments += UITestLaunch.trimmedEdge
+        app.launch()
+        XCTAssertTrue(waitForAMap(), app.debugDescription)
+        XCTAssertTrue(hint.isHittable, app.debugDescription)
+        keepScreenshot("iPhone map with a trimmed edge")
+    }
+
     /// The buttons are in view, from left to right in this order.
     private func expectInTheToolbar(_ names: [String]) {
         let buttons = names.map { app.buttons[$0].firstMatch }
