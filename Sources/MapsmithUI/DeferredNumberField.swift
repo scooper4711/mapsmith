@@ -82,13 +82,17 @@ struct LabeledNumberField<Field: View>: View {
 
     var body: some View {
         #if os(iOS)
-        LabeledContent(title) {
+        // Not LabeledContent: beside a map on the iPad it cuts a long title short, or lets its second line run out of
+        // the row.
+        HStack {
+            Text(title)
+                .frame(maxWidth: .infinity, alignment: .leading)
             field()
                 .textFieldStyle(.roundedBorder)
                 .multilineTextAlignment(.trailing)
                 .keyboardType(.decimalPad)
-                // Narrow, so the title gets the room and isn't cut short.
-                .frame(maxWidth: 80)
+                .frame(width: 80)
+                .accessibilityLabel(title)
         }
         #else
         field()

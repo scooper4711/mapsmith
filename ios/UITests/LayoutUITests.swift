@@ -108,14 +108,40 @@ final class LayoutUITests: XCTestCase {
     }
 
     /// What can be dragged and what is held down is said on screen (#114).
+    @MainActor
     func testTheMapAndTheGridCheckSayWhatToDo() throws {
         try skipOnAPhone()
-        launch(.landscapeLeft, arguments: ["-UITestSample"] + UITestLaunch.trimmedEdge)
-        let hint = app.staticTexts["Drag the map to choose which edge is trimmed."]
-        XCTAssertTrue(hint.waitForExistence(timeout: 20), app.debugDescription)
-        XCTAssertTrue(hint.isHittable, app.debugDescription)
-        XCTAssertTrue(app.descendants(matching: .any)["gridCheck"].isHittable, app.debugDescription)
-        keepScreenshot("Trimmed edge and grid check")
+        for (orientation, name) in [(UIDeviceOrientation.landscapeLeft, "landscape"), (.portrait, "portrait")] {
+            launch(orientation, arguments: ["-UITestSample"] + UITestLaunch.trimmedEdge)
+            let hint = app.staticTexts["Drag the map to choose which edge is trimmed."]
+            XCTAssertTrue(hint.waitForExistence(timeout: 20), app.debugDescription)
+            XCTAssertTrue(hint.isHittable, app.debugDescription)
+            XCTAssertTrue(app.descendants(matching: .any)["gridCheck"].isHittable, app.debugDescription)
+            keepScreenshot("Trimmed edge and grid check, \(name)")
+        }
+    }
+
+    /// No map has 0 pixels per square, so the field goes back to the scale in use once it is left (#119).
+    @MainActor
+    func testAScaleOfZeroGivesWayToTheOneInUse() throws {
+        try skipOnAPhone()
+        showMap(.portrait)
+        let scale = app.textFields["Pixels per square"]
+        // Above the scale, so the keyboard doesn't cover it.
+        let margin = app.textFields["Margin (in)"]
+        tapNumber(of: scale)
+        for typed in ["90", "0"] {
+            scale.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5) + typed)
+            // Takes longer than the pause after which a typed number is used.
+            keepScreenshot("Typed \(typed)")
+            XCTAssertEqual(scale.value as? String, typed)
+        }
+        // The first tap may only close the iPad's number pad.
+        tapNumber(of: margin)
+        tapNumber(of: margin)
+        let isShown = expectation(for: NSPredicate(format: "value == %@", "90"), evaluatedWith: scale)
+        wait(for: [isShown], timeout: 5)
+        keepScreenshot("The scale in use after a typed 0")
     }
 
     /// VoiceOver reads a field by its name; without one it says only the number (#115).
@@ -134,6 +160,12 @@ final class LayoutUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Black"].firstMatch.waitForExistence(timeout: 15), app.debugDescription)
         XCTAssertEqual(app.textFields.matching(identifier: "Price").count, 4, app.debugDescription)
         XCTAssertEqual(app.textFields.matching(identifier: "Pages").count, 4, app.debugDescription)
+    }
+
+    /// Taps behind the number, which stands at the right end of its field.
+    @MainActor
+    private func tapNumber(of field: XCUIElement) {
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).tap()
     }
 
     private func showMap(_ orientation: UIDeviceOrientation) {

@@ -20,6 +20,8 @@ struct TilePreviewView: View {
                 if committed.trimmedSlack != .zero {
                     Text("Drag the map to choose which edge is trimmed.")
                         .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        // Two lines at most on a small iPhone, so the map keeps its room; Settings say it full size.
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 }
             }
             .padding(24)
