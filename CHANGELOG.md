@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On the iPad and iPhone, Open from Scrollkeeper is under Open in the toolbar while a map is open, and in the iPad's File menu with Open… (Shift-Command-O and Command-O)
 
 ### Changed
-- On an iPhone held upright, Print comes right after Open in the toolbar, so it stays in view on every iPhone; Export PDF, Ink Prices and About are under More when they don't fit
+- On an iPhone held upright, Print comes right after Open in the toolbar, so it stays in view on every iPhone; what doesn't fit, such as Ink Prices and About, is under More. The file's name no longer takes room there
 
 ### Fixed
 - The grid of a map with faint grid lines between dark walls is found

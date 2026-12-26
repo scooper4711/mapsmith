@@ -43,7 +43,7 @@ struct ContentView: View {
             detail
                 // On the detail column rather than the split view, where the iPad shows no toolbar.
                 .toolbar { toolbar }
-                .navigationTitle(model.fileURL?.lastPathComponent ?? "Mapsmith")
+                .navigationTitle(title)
                 #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
                 // An iPhone's way back to the list of maps, which has nothing to choose with fewer than two.
@@ -106,6 +106,12 @@ struct ContentView: View {
         #endif
     }
 
+    /// The file's name, except where it would push buttons under More: a small iPhone gives it a third of the bar, and
+    /// more with large text. A larger one has no room for it anyway.
+    private var title: String {
+        isCompact ? "" : model.fileURL?.lastPathComponent ?? "Mapsmith"
+    }
+
     private var isExporting: Binding<Bool> {
         Binding(get: { model.exportedTiles != nil }, set: { if !$0 { model.exportedTiles = nil } })
     }
@@ -158,8 +164,8 @@ struct ContentView: View {
         settingsButton
     }
 
-    /// The most used first: what doesn't fit goes under More, on the smallest iPhone all but the first three (#106).
-    /// While cropping, those are Open, Reset Crop and Done, so the way out stays in view.
+    /// The most used first: what doesn't fit goes under More (#106).
+    /// While cropping, Reset Crop and Done come before Print, so the way out stays in view.
     @ViewBuilder private var compactButtons: some View {
         if model.isCropping {
             cropButtons

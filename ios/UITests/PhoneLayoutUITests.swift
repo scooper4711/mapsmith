@@ -32,18 +32,18 @@ final class PhoneLayoutUITests: XCTestCase {
         keepScreenshot("iPhone map")
     }
 
-    /// The smallest iPhone has room for three buttons, so the first three are the ones a map is printed with (#106).
+    /// A small iPhone hasn't room for every button, so the first three are the ones a map is printed with (#106).
     func testThePrintButtonStaysInView() {
         app.launchArguments = ["-UITestSample"]
         app.launch()
         XCTAssertTrue(waitForAMap(), app.debugDescription)
-        expectInTheToolbar(["Open", "Print", "Crop"])
         keepScreenshot("iPhone toolbar")
+        expectInTheToolbar(["Open", "Print", "Crop"])
 
         app.buttons["Crop"].tap()
         XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10), app.debugDescription)
-        expectInTheToolbar(["Open", "Reset Crop", "Done"])
         keepScreenshot("iPhone toolbar while cropping")
+        expectInTheToolbar(["Open", "Reset Crop", "Done"])
         app.buttons["Done"].tap()
         XCTAssertTrue(app.buttons["Crop"].waitForExistence(timeout: 10), app.debugDescription)
     }
@@ -66,7 +66,10 @@ final class PhoneLayoutUITests: XCTestCase {
         app.tapToolbarButton("Settings")
 
         let detected = app.staticTexts["Grid detected: 100.0 px per square"]
-        XCTAssertTrue(detected.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["Paper"].firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+        // On a small iPhone the scale starts below the screen's edge.
+        for _ in 0..<5 where !detected.exists { scrollDownALittle() }
+        XCTAssertTrue(detected.exists, app.debugDescription)
         XCTAssertFalse(app.descendants(matching: .any)["gridCheck"].exists, app.debugDescription)
         keepScreenshot("iPhone settings")
     }
@@ -78,6 +81,8 @@ final class PhoneLayoutUITests: XCTestCase {
         XCTAssertTrue(waitForAMap(), "No map was chosen when the file opened\n\(app.debugDescription)")
         XCTAssertFalse(app.staticTexts["Select a Map"].exists)
         keepScreenshot("iPhone first map of two")
+        // The way back to the list takes room in the toolbar too.
+        expectInTheToolbar(["Open", "Print", "Crop"])
     }
 
     func testTheListOfMapsShowsTheOneChosen() {
@@ -85,8 +90,7 @@ final class PhoneLayoutUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(waitForAMap(), app.debugDescription)
 
-        // Found by its identifier: not every iPhone puts the toolbar in a navigation bar.
-        app.buttons["BackButton"].tap()
+        backButton.tap()
         let secondMap = app.staticTexts["Page 2"]
         XCTAssertTrue(secondMap.waitForExistence(timeout: 10), "No way back to the list\n\(app.debugDescription)")
         keepScreenshot("iPhone list of maps")
@@ -96,7 +100,7 @@ final class PhoneLayoutUITests: XCTestCase {
         XCTAssertFalse(secondMap.isHittable, "The list still covers the map")
 
         // Back in the list, the map that was showing can be chosen again.
-        app.buttons["BackButton"].tap()
+        backButton.tap()
         XCTAssertTrue(secondMap.waitForExistence(timeout: 10), app.debugDescription)
         secondMap.tap()
         XCTAssertTrue(waitForAMap(), "Choosing the same map again didn't show it\n\(app.debugDescription)")
@@ -121,6 +125,11 @@ final class PhoneLayoutUITests: XCTestCase {
         }
         XCTAssertLessThan(black.frame.height, 44, "A cartridge's name wraps\n\(app.debugDescription)")
         keepScreenshot("iPhone ink prices")
+    }
+
+    /// Not every iPhone puts the toolbar in a navigation bar, and iOS 18 gives the button no identifier.
+    private var backButton: XCUIElement {
+        app.buttons.matching(NSPredicate(format: "identifier == 'BackButton' OR label == 'Back'")).firstMatch
     }
 
     /// A short drag, since a swipe can go past a row.
