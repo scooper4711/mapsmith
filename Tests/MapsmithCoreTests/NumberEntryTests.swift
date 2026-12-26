@@ -38,6 +38,28 @@ struct NumberEntryTests {
         #expect(scale.text == "14", "14 is set elsewhere now, so it shows")
     }
 
+    @Test("A number that can't be used asks for nothing, and the one in use shows when typing ends (#119)",
+          arguments: [(nil, ""), (85.5, "85,5")] as [(Double?, String)])
+    func aNumberThatCannotBeUsed(inUse: Double?, shown: String) {
+        var scale = NumberEntry(inUse, format: decimals, accepts: { $0 > 0 })
+        scale.text = "0"
+        #expect(scale.takeTyped() == .none)
+        #expect(scale.text == "0", "Typing goes on, maybe to 0,5")
+        scale.finish(over: inUse)
+        #expect(scale.text == shown)
+    }
+
+    @Test("A number that starts with an unusable one is used once it can be")
+    func aNumberThatStartsWithZero() {
+        var scale = NumberEntry(nil, format: decimals, accepts: { $0 > 0 })
+        scale.text = "0"
+        #expect(scale.takeTyped() == .none)
+        scale.text = "0,5"
+        #expect(scale.takeTyped() == .use(0.5))
+        scale.finish(over: 0.5)
+        #expect(scale.text == "0,5")
+    }
+
     @Test("A number that comes back with a rounding error is still the typed one")
     func roundingError() {
         var squares = NumberEntry(nil, format: decimals)

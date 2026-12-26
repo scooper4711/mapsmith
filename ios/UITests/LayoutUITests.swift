@@ -107,6 +107,17 @@ final class LayoutUITests: XCTestCase {
         keepScreenshot("Pages of the crop")
     }
 
+    /// What can be dragged and what is held down is said on screen (#114).
+    func testTheMapAndTheGridCheckSayWhatToDo() throws {
+        try skipOnAPhone()
+        launch(.landscapeLeft, arguments: ["-UITestSample"] + UITestLaunch.trimmedEdge)
+        let hint = app.staticTexts["Drag the map to choose which edge is trimmed."]
+        XCTAssertTrue(hint.waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertTrue(hint.isHittable, app.debugDescription)
+        XCTAssertTrue(app.descendants(matching: .any)["gridCheck"].isHittable, app.debugDescription)
+        keepScreenshot("Trimmed edge and grid check")
+    }
+
     /// VoiceOver reads a field by its name; without one it says only the number (#115).
     func testNumberFieldsHaveNames() throws {
         try skipOnAPhone()

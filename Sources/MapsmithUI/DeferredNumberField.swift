@@ -17,10 +17,10 @@ where Format.FormatOutput == String, Format.FormatInput: Equatable {
     @State private var entry: NumberEntry<Format>
     @FocusState private var isFocused: Bool
 
-    init(title: String, value: Format.FormatInput?, format: Format, prompt: String? = nil, pause: Duration? = nil,
-         use: @escaping (Format.FormatInput?) -> Void) {
+    init(title: String, entry: NumberEntry<Format>, value: Format.FormatInput?, prompt: String? = nil,
+         pause: Duration? = nil, use: @escaping (Format.FormatInput?) -> Void) {
         (self.title, self.value, self.prompt, self.pause, self.use) = (title, value, prompt, pause, use)
-        _entry = State(initialValue: NumberEntry(value, format: format))
+        _entry = State(initialValue: entry)
     }
 
     var body: some View {
@@ -48,78 +48,51 @@ where Format.FormatOutput == String, Format.FormatInput: Equatable {
 extension NumberField {
     /// A field for a number that can't be missing: emptying the field leaves the number as it was.
     init(title: String, value: Binding<Format.FormatInput>, format: Format) {
-        self.init(title: title, value: value.wrappedValue, format: format) { typed in
+        let entry = NumberEntry(value.wrappedValue, format: format)
+        self.init(title: title, entry: entry, value: value.wrappedValue) { typed in
             if let typed { value.wrappedValue = typed }
         }
     }
 }
 
-/// A number field that passes on what is typed only once typing pauses, or on Return, so a value
-/// such as 150 isn't acted on at 1 and 15 along the way. An accessory, such as a button, can follow the number.
-struct DeferredNumberField<Accessory: View>: View {
+/// A field for a number of the scale, which is more than zero. It passes on what is typed only once typing pauses, or
+/// on Return, so a value such as 150 isn't acted on at 1 and 15 along the way.
+struct DeferredNumberField: View {
     let title: String
     /// The value set elsewhere; nil shows the prompt.
     let value: Double?
     let prompt: String
     let commit: (Double?) -> Void
-    let accessory: Accessory
-
-    init(title: String, value: Double?, prompt: String, commit: @escaping (Double?) -> Void,
-         @ViewBuilder accessory: () -> Accessory) {
-        (self.title, self.value, self.prompt, self.commit) = (title, value, prompt, commit)
-        self.accessory = accessory()
-    }
 
     var body: some View {
+        let entry = NumberEntry(value, format: .number.precision(.fractionLength(0...2)), accepts: { $0 > 0 })
         LabeledNumberField(title: title) {
-            NumberField(title: title, value: value, format: .number.precision(.fractionLength(0...2)), prompt: prompt,
-                        pause: .milliseconds(600), use: commit)
-        } accessory: {
-            accessory
+            NumberField(title: title, entry: entry, value: value, prompt: prompt, pause: .milliseconds(600),
+                        use: commit)
         }
     }
 }
 
-extension DeferredNumberField where Accessory == EmptyView {
-    init(title: String, value: Double?, prompt: String, commit: @escaping (Double?) -> Void) {
-        self.init(title: title, value: value, prompt: prompt, commit: commit) { EmptyView() }
-    }
-}
-
-/// A number field with its title beside it, and an optional accessory after the number. A Mac form shows a text
-/// field's title; an iOS form doesn't, so there the title is a label of its own and the number sits on the right.
+/// A number field with its title beside it. A Mac form shows a text field's title; an iOS form doesn't, so there the
+/// title is a label of its own and the number sits on the right.
 /// The number has a border: without one it looks like the facts beside it, a detected number most of all (#113).
-struct LabeledNumberField<Field: View, Accessory: View>: View {
+struct LabeledNumberField<Field: View>: View {
     let title: String
     @ViewBuilder let field: () -> Field
-    @ViewBuilder let accessory: () -> Accessory
 
     var body: some View {
         #if os(iOS)
         LabeledContent(title) {
-            HStack {
-                field()
-                    .textFieldStyle(.roundedBorder)
-                    .multilineTextAlignment(.trailing)
-                    .keyboardType(.decimalPad)
-                    // Narrow, so the title gets the room and isn't cut short.
-                    .frame(maxWidth: 80)
-                accessory()
-            }
-        }
-        #else
-        // On the number's baseline: a narrow form wraps the title to two lines and puts the number on the first.
-        HStack(alignment: .firstTextBaseline) {
             field()
                 .textFieldStyle(.roundedBorder)
-            accessory()
+                .multilineTextAlignment(.trailing)
+                .keyboardType(.decimalPad)
+                // Narrow, so the title gets the room and isn't cut short.
+                .frame(maxWidth: 80)
         }
+        #else
+        field()
+            .textFieldStyle(.roundedBorder)
         #endif
-    }
-}
-
-extension LabeledNumberField where Accessory == EmptyView {
-    init(title: String, @ViewBuilder field: @escaping () -> Field) {
-        self.init(title: title, field: field) { EmptyView() }
     }
 }
