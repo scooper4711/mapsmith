@@ -6,10 +6,7 @@ final class AboutUITests: XCTestCase {
     func testAboutShowsTheCommunityUseNotice() {
         let app = XCUIApplication()
         app.launch()
-        expectFailureOfTheCrowdedToolbarOnAPhone()
-        let about = app.buttons["About"].firstMatch
-        XCTAssertTrue(about.waitForExistence(timeout: 15), app.debugDescription)
-        about.tap()
+        app.tapToolbarButton("About")
         let notice = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@",
                                                           "Mapsmith uses trademarks and/or copyrights owned by Paizo"))
         XCTAssertTrue(notice.firstMatch.waitForExistence(timeout: 5), "No Community Use Policy notice")

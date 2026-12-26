@@ -1,0 +1,18 @@
+import XCTest
+
+@MainActor
+extension XCUIApplication {
+    /// Taps a button of the toolbar, also when it is under More for lack of room, as some are on an iPhone.
+    func tapToolbarButton(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        let button = buttons[name].firstMatch
+        // iOS 18 names it More; iOS 27 also gives it an identifier.
+        let more = buttons.matching(NSPredicate(format: "identifier == 'TopOverflowBarButtonItem' OR label == 'More'"))
+            .firstMatch
+        let isEitherShown = NSPredicate { _, _ in button.exists || more.exists }
+        _ = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: isEitherShown, object: nil)], timeout: 15)
+        if !button.exists, more.exists { more.tap() }
+        XCTAssertTrue(button.waitForExistence(timeout: 5), "No \(name) button\n\(debugDescription)",
+                      file: file, line: line)
+        button.tap()
+    }
+}

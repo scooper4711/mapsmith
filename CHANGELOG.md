@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Crop the map to print only part of it, such as one area of a poster map or a map without its border or legend: the crop's edges snap to the grid, so the pages still start on a square
 - On the iPad and iPhone, Open from Scrollkeeper is under Open in the toolbar while a map is open, and in the iPad's File menu with Open… (Shift-Command-O and Command-O)
 
+### Changed
+- On an iPhone held upright, Print comes right after Open in the toolbar, so it stays in view on every iPhone; what doesn't fit, such as Ink Prices and About, is under More. The file's name no longer takes room there
+
 ### Fixed
 - The grid of a map with faint grid lines between dark walls is found
 - A map without grid lines, such as walls on a textured floor or walls all of one thickness, is no longer taken for a grid and printed at a wrong scale; Mapsmith uses the scale the file declares, or asks for one when it declares none

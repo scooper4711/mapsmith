@@ -19,13 +19,12 @@ final class PrinterPickerUITests: XCTestCase {
 
     func testChoosingAPrinterInTheSettingsOpensThePicker() {
         // The iPad can have the settings open already; the iPhone opens them on request.
-        expectFailureOfTheCrowdedToolbarOnAPhone()
-        if hittableChoosePrinterButton() == nil { app.buttons["Settings"].tap() }
+        if hittableChoosePrinterButton() == nil { app.tapToolbarButton("Settings") }
         tapChoosePrinterAndExpectThePicker()
     }
 
     func testChoosingAPrinterInInkPricesOpensThePicker() {
-        app.buttons["Ink Prices"].tap()
+        app.tapToolbarButton("Ink Prices")
         tapChoosePrinterAndExpectThePicker()
     }
 

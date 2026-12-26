@@ -43,7 +43,7 @@ extension StoreScreenshots {
     /// What the printer's cartridges cost and yield.
     func test03InkPrices() throws {
         try launchMap()
-        app.buttons["Ink Prices"].firstMatch.tap()
+        app.tapToolbarButton("Ink Prices")
         XCTAssertTrue(app.navigationBars["Ink Prices"].waitForExistence(timeout: 10), app.debugDescription)
         try save("3-ink-prices")
     }
@@ -78,7 +78,7 @@ extension StoreScreenshots {
 
     func test07ExportPDF() throws {
         try launchMap()
-        app.buttons["Export PDF"].firstMatch.tap()
+        app.tapToolbarButton("Export PDF")
         // The exporter draws blank for a while before its folders appear.
         let move = app.buttons.matching(NSPredicate(format: "label IN {'Move', 'Save', 'Export'}")).firstMatch
         XCTAssertTrue(move.waitForExistence(timeout: 30), app.debugDescription)
@@ -155,7 +155,7 @@ extension StoreScreenshots {
     /// The inspector scrolled down to the pages, the printed size and the ink. The iPhone shows the inspector over
     /// the map, so it is opened first.
     private func showResultOrWholeMap() {
-        app.buttons["Settings"].firstMatch.tap()
+        app.tapToolbarButton("Settings")
         guard isPhone else { return }
         let printedSize = app.staticTexts["Printed size"].firstMatch
         // The inspector's list builds its rows as they scroll into view.

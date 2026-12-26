@@ -43,7 +43,7 @@ struct ContentView: View {
             detail
                 // On the detail column rather than the split view, where the iPad shows no toolbar.
                 .toolbar { toolbar }
-                .navigationTitle(model.fileURL?.lastPathComponent ?? "Mapsmith")
+                .navigationTitle(title)
                 #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
                 // An iPhone's way back to the list of maps, which has nothing to choose with fewer than two.
@@ -95,12 +95,21 @@ struct ContentView: View {
     #endif
 
     /// The inspector is a column beside the map, except at a compact width, where it is a sheet.
-    private var isInspectorBesideTheMap: Bool {
+    private var isInspectorBesideTheMap: Bool { !isCompact }
+
+    /// True on an iPhone in portrait and in a narrow window on the iPad.
+    private var isCompact: Bool {
         #if os(iOS)
-        sizeClass != .compact
+        sizeClass == .compact
         #else
-        true
+        false
         #endif
+    }
+
+    /// The file's name, except where it would push buttons under More: a small iPhone gives it a third of the bar, and
+    /// more with large text. A larger one has no room for it anyway.
+    private var title: String {
+        isCompact ? "" : model.fileURL?.lastPathComponent ?? "Mapsmith"
     }
 
     private var isExporting: Binding<Bool> {
@@ -146,22 +155,62 @@ struct ContentView: View {
         }
     }
 
+    @ViewBuilder private var regularButtons: some View {
+        cropButtons
+        exportButton
+        printButton
+        inkPricesButton
+        aboutButton
+        settingsButton
+    }
+
+    /// The most used first: what doesn't fit goes under More (#106).
+    /// While cropping, Reset Crop and Done come before Print, so the way out stays in view.
+    @ViewBuilder private var compactButtons: some View {
+        if model.isCropping {
+            cropButtons
+            printButton
+        } else {
+            printButton
+            cropButtons
+        }
+        settingsButton
+        exportButton
+        inkPricesButton
+        aboutButton
+    }
+
+    private var exportButton: some View {
+        Button("Export PDF", systemImage: "square.and.arrow.up") { model.exportPDF() }
+            .disabled(model.plan == nil || model.isBusy)
+    }
+
+    private var printButton: some View {
+        Button("Print", systemImage: "printer") { model.printTiles() }
+            .disabled(model.plan == nil || model.isBusy)
+    }
+
+    @ViewBuilder private var inkPricesButton: some View {
+        if let showInkPrices = actions.showInkPrices {
+            Button("Ink Prices", systemImage: "drop", action: showInkPrices)
+        }
+    }
+
+    @ViewBuilder private var aboutButton: some View {
+        if let showAbout = actions.showAbout {
+            Button("About", systemImage: "info.circle", action: showAbout)
+        }
+    }
+
+    private var settingsButton: some View {
+        Button("Settings", systemImage: "sidebar.right") { showsInspector.toggle() }
+    }
+
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
             if model.isBusy { ProgressView().controlSize(.small) }
             openButton
-            cropButtons
-            Button("Export PDF", systemImage: "square.and.arrow.up") { model.exportPDF() }
-                .disabled(model.plan == nil || model.isBusy)
-            Button("Print", systemImage: "printer") { model.printTiles() }
-                .disabled(model.plan == nil || model.isBusy)
-            if let showInkPrices = actions.showInkPrices {
-                Button("Ink Prices", systemImage: "drop", action: showInkPrices)
-            }
-            if let showAbout = actions.showAbout {
-                Button("About", systemImage: "info.circle", action: showAbout)
-            }
-            Button("Settings", systemImage: "sidebar.right") { showsInspector.toggle() }
+            if isCompact { compactButtons } else { regularButtons }
         }
     }
 }
