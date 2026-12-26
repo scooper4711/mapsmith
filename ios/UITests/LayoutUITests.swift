@@ -116,9 +116,10 @@ final class LayoutUITests: XCTestCase {
         }
     }
 
+    @MainActor
     func testInkPriceFieldsHaveNames() {
         launch(.portrait, arguments: ["-UITestSample"])
-        app.buttons["Ink Prices"].tap()
+        app.tapToolbarButton("Ink Prices")
         XCTAssertTrue(app.staticTexts["Black"].firstMatch.waitForExistence(timeout: 15), app.debugDescription)
         XCTAssertEqual(app.textFields.matching(identifier: "Price").count, 4, app.debugDescription)
         XCTAssertEqual(app.textFields.matching(identifier: "Pages").count, 4, app.debugDescription)

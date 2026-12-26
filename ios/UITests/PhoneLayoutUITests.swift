@@ -29,8 +29,33 @@ final class PhoneLayoutUITests: XCTestCase {
         let lastPage = app.staticTexts["8"]
         XCTAssertTrue(lastPage.waitForExistence(timeout: 20), app.debugDescription)
         XCTAssertTrue(lastPage.isHittable, "The settings cover the pages")
-        XCTAssertTrue(app.buttons["Print"].isHittable, "No Print button in the toolbar")
         keepScreenshot("iPhone map")
+    }
+
+    /// The smallest iPhone has room for three buttons, so the first three are the ones a map is printed with (#106).
+    func testThePrintButtonStaysInView() {
+        app.launchArguments = ["-UITestSample"]
+        app.launch()
+        XCTAssertTrue(waitForAMap(), app.debugDescription)
+        expectInTheToolbar(["Open", "Print", "Crop"])
+        keepScreenshot("iPhone toolbar")
+
+        app.buttons["Crop"].tap()
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 10), app.debugDescription)
+        expectInTheToolbar(["Open", "Reset Crop", "Done"])
+        keepScreenshot("iPhone toolbar while cropping")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(app.buttons["Crop"].waitForExistence(timeout: 10), app.debugDescription)
+    }
+
+    /// The buttons are in view, from left to right in this order.
+    private func expectInTheToolbar(_ names: [String]) {
+        let buttons = names.map { app.buttons[$0].firstMatch }
+        for (name, button) in zip(names, buttons) {
+            XCTAssertTrue(button.exists && button.isHittable, "\(name) isn't in the toolbar\n\(app.debugDescription)")
+        }
+        let positions = buttons.map(\.frame.minX)
+        XCTAssertEqual(positions, positions.sorted(), "Not in the order \(names)")
     }
 
     /// The settings are a sheet over the map, which would hide the grid check's squares: no button for it.
@@ -38,8 +63,7 @@ final class PhoneLayoutUITests: XCTestCase {
         app.launchArguments = ["-UITestSample"]
         app.launch()
         XCTAssertTrue(waitForAMap(), app.debugDescription)
-        expectFailureOfTheCrowdedToolbarOnAPhone()
-        app.buttons["Settings"].firstMatch.tap()
+        app.tapToolbarButton("Settings")
 
         let detected = app.staticTexts["Grid detected: 100.0 px per square"]
         XCTAssertTrue(detected.waitForExistence(timeout: 10), app.debugDescription)
@@ -84,7 +108,7 @@ final class PhoneLayoutUITests: XCTestCase {
     func testInkPricesFitsTheScreen() {
         app.launchArguments = ["-UITestSample"]
         app.launch()
-        app.buttons["Ink Prices"].tap()
+        app.tapToolbarButton("Ink Prices")
 
         let black = app.staticTexts["Black"].firstMatch
         XCTAssertTrue(black.waitForExistence(timeout: 10), app.debugDescription)
