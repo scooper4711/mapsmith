@@ -133,23 +133,23 @@ read it from the environment. The plan is worked out each time a view asks for i
 The views, which are the same on every device. An arrow means "shows".
 
 ```mermaid
-flowchart TB
+flowchart LR
     content["ContentView"]
-    list["MapListView"]
-    preview["TilePreviewView"]
     inspector["SettingsInspector"]
-    crop["CropView"]
+    preview["TilePreviewView"]
+    list["MapListView"]
     printer["PrinterSection"]
     check["GridCheckButton"]
     cost["InkCostRow"]
+    crop["CropView"]
 
-    content --> list
-    content --> preview
     content --> inspector
-    preview --> crop
+    content --> preview
+    content --> list
     inspector --> printer
     inspector --> check
     inspector --> cost
+    preview --> crop
 ```
 
 | Part | Module | Responsible for |
