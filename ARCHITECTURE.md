@@ -101,8 +101,11 @@ flowchart TB
     scale --> pages
 ```
 
-Three of these arrows are smaller than they look. Map and scale takes only the constant `pointsPerInch` from the pages,
-ink cost takes only the turning of an image from the export, and the crop throws the export's error type.
+Three of these arrows are smaller than they look. Map and scale takes only the constant `pointsPerInch` from the pages.
+Ink cost takes the turning of an image and an error type from the export, and the crop takes that error type too.
+
+**Subsystems aren't modules.** Most of them have parts in both `MapsmithCore` and `MapsmithUI`, so each table of parts
+below has a column that says which: "Core" or "UI".
 
 | Subsystem | Responsible for | Not responsible for |
 | --- | --- | --- |
@@ -117,7 +120,7 @@ ink cost takes only the turning of an image from the export, and the crop throws
 | --- | --- | --- |
 | **The window** | The open map and everything chosen for it, until it closes | Main actor |
 | **Opening files** | Files waiting for a window, the Open Recent list, copies of dropped maps | Main actor; dropped data is saved on the thread the system delivers it on |
-| **Map and scale** | Nothing | Loading, the grid and the thumbnails in background tasks. Listing the maps in a file, and lining the crop and the check squares up with the grid, on the main actor |
+| **Map and scale** | Nothing | Loading, the grid and the thumbnails in background tasks. Listing the maps in a file, and finding where the grid's lines lie for the crop and the check squares, on the main actor |
 | **Crop and pages** | Nothing: a plan is worked out, never stored | Plain values, for any thread; today the main actor asks for them |
 | **Print and export** | The page setup on the Mac; the paper, margin and printer on the iPad | The PDF in a background task, the rest on the main actor |
 | **Ink cost** | The ink prices for each printer | The estimate in a background task, the prices on the main actor |
@@ -149,9 +152,17 @@ flowchart TB
     inspector --> cost
 ```
 
+| Part | Module | Responsible for |
+| --- | --- | --- |
+| `AppModel` | UI | The state of the window, and asking the other subsystems for their work |
+| `DocumentWindow`, `PadRootView` | UI | The window around `ContentView`: one for each file on the Mac, one that shows the newest file on the iPad |
+| `TilePreviewView`, `CropView` | UI | Drawing the map with its pages or its crop, and following a drag |
+| `SettingsInspector`, `PrinterSection`, `InkCostRow` | UI | The settings and results beside the map |
+| `GridCheckButton`, `GridCheckLayout`, `GridCheckOverlay` | UI | Red squares over the map while the button is held, to check the scale by eye |
+| `NumberField`, `DeferredNumberField` | UI | The number fields, around the core's `NumberEntry` |
+
 What differs between the devices goes in through `DocumentActions`: for "Open", the Mac shows a panel and the iPad a
-file browser. The windows around `ContentView` are `DocumentWindow` on the Mac, one for each file, and `PadRootView` on
-the iPad.
+file browser.
 
 ### Opening files
 
@@ -189,14 +200,15 @@ flowchart LR
     clipboard --> choice
 ```
 
-| Part | Responsible for |
-| --- | --- |
-| `DocumentRouter` | Handing out each file once. The Mac has one router for the app, the iPad one for each window |
-| `MapDrop` | Taking the file from a drag, or its data when there is no file behind it |
-| `ClipboardWatcher`, `ClipboardMap` | Whether the clipboard holds a map, without reading it until the command is chosen |
-| `DroppedImageStore` | Saving dropped and pasted data under a name that is free |
-| `ScrollkeeperBrowser` | Searching the user's maps through the kit's `ScrollkeeperBridge` |
-| `RecentDocuments` | The Mac's Open Recent list, on top of the system's |
+| Part | Module | Responsible for |
+| --- | --- | --- |
+| `DocumentRouter` | Core | Handing out each file once. The Mac has one router for the app, the iPad one for each window |
+| `MapDrop` | UI | Taking the file from a drag, or its data when there is no file behind it |
+| `ClipboardWatcher` | UI | Whether the clipboard holds a map, without reading it until the command is chosen |
+| `ClipboardMap` | Core | Which of the clipboard's files or data to open |
+| `DroppedImageStore` | Core | Saving dropped and pasted data under a name that is free |
+| `ScrollkeeperBrowser` | UI | Searching the user's maps through the kit's `ScrollkeeperBridge` |
+| `RecentDocuments` | Core | The Mac's Open Recent list, on top of the system's |
 
 More: [multiple-documents](docs/specs/multiple-documents/design.md),
 [open-from-scrollkeeper](docs/specs/open-from-scrollkeeper/design.md).
@@ -246,14 +258,14 @@ flowchart TB
     stated -- "no" --> none
 ```
 
-| Part | Responsible for |
-| --- | --- |
-| `MapItem` | The list of maps in a file |
-| `PDFMapFinder` | The large images on a PDF's pages. A PDF without any gives its whole pages |
-| `MapLoader` | A map's pixels at the resolution of its image, within limits, its thumbnail, and the scale the file states |
-| `GridDetector`, `GrayImage` | The size of a square and where the lines lie, from the strength of the edges |
-| `MapAnalysis` | Loading a map, asking for its grid, and falling back to the file's scale |
-| `ScaleEntry`, `NumberEntry` | What a typed scale means, and keeping typed digits while the screen redraws |
+| Part | Module | Responsible for |
+| --- | --- | --- |
+| `MapItem` | Core | The list of maps in a file |
+| `PDFMapFinder` | Core | The large images on a PDF's pages. A PDF without any gives its whole pages |
+| `MapLoader` | Core | A map's pixels at the resolution of its image, within limits, its thumbnail, and the scale the file states |
+| `GridDetector`, `GrayImage` | Core | The size of a square and where the lines lie, from the strength of the edges |
+| `MapAnalysis`, `ScaleSource` | UI | Loading a map, asking for its grid, and falling back to the file's scale |
+| `ScaleEntry`, `NumberEntry` | Core | What a typed scale means, and keeping typed digits while the screen redraws |
 
 More: [print-scale](docs/specs/print-scale/design.md).
 
@@ -279,12 +291,12 @@ flowchart TB
     planner --> plan
 ```
 
-| Part | Responsible for |
-| --- | --- |
-| `MapCrop`, `CropHandle` | The printed part in whole pixels, snapped to the grid; what dragging a handle does |
-| `PageGeometry` | The paper and the part of it the printer can print on |
-| `TilePlanner` | The pages, with the map upright or turned, whichever takes fewer. It refuses more than ten across or down |
-| `TrimDrag` | Moving the map under the pages when a thin edge strip is left out |
+| Part | Module | Responsible for |
+| --- | --- | --- |
+| `MapCrop`, `CropHandle` | Core | The printed part in whole pixels, snapped to the grid; what dragging a handle does |
+| `PageGeometry` | Core | The paper and the part of it the printer can print on |
+| `TilePlanner` | Core | The pages, with the map upright or turned, whichever takes fewer. It refuses more than ten across or down |
+| `TrimDrag` | Core | Moving the map under the pages when a thin edge strip is left out |
 
 ### Print and export
 
@@ -307,11 +319,11 @@ flowchart TB
     exporter --> file
 ```
 
-| Part | Responsible for |
-| --- | --- |
-| `TileExporter` | A PDF with one page for each tile, at true scale, inside the printable area |
-| `PrintSetup` | The paper and the print panel. The Mac's keeps an `NSPrintInfo` for each window; the iPad's a paper, a margin and a printer |
-| `TilesPDF` | The PDF as a document the system can save |
+| Part | Module | Responsible for |
+| --- | --- | --- |
+| `TileExporter` | Core | A PDF with one page for each tile, at true scale, inside the printable area |
+| `PrintSetup` | UI | The paper and the print panel. The Mac's keeps an `NSPrintInfo` for each window; the iPad's a paper, a margin and a printer |
+| `TilesPDF` | UI | The PDF as a document the system can save |
 
 More: [ipad-app](docs/specs/ipad-app/design.md).
 
@@ -335,12 +347,14 @@ flowchart TB
     book --> cost
 ```
 
-| Part | Responsible for |
-| --- | --- |
-| `InkCoverageEstimator` | How much of each ink the pages need |
-| `PrinterSupplies` | The cartridges a printer reports to the Mac. The iPad gets no such list and starts with four inks |
-| `InkSet` | What each cartridge costs and yields, and so what the pages cost |
-| `InkPriceBook` | Keeping one set for each printer |
+| Part | Module | Responsible for |
+| --- | --- | --- |
+| `InkCoverageEstimator` | Core | How much of each ink the pages need |
+| `PrinterSupplies` | UI | The cartridges a printer reports to the Mac. The iPad gets no such list and starts with four inks |
+| `PrinterSupply` | Core | What one reported cartridge is: its name and its ink |
+| `InkEstimate` | UI | The estimate with the plan it was made for, so an old one isn't shown |
+| `InkSet` | Core | What each cartridge costs and yields, and so what the pages cost |
+| `InkPriceBook` | Core | Keeping one set for each printer |
 
 More: [ink-cost](docs/specs/ink-cost/design.md).
 
