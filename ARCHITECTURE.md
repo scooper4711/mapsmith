@@ -45,8 +45,8 @@ flowchart TB
 | Scrollkeeper | Downloads the maps the user owns on paizo.com. Mapsmith never contacts Paizo itself |
 
 **What Mapsmith takes from the other apps:** Scrollkeeper's list of maps, its downloads, and the links in which it
-reports a download. **What it gives:** links that ask Scrollkeeper for a map. The contract is in Scrollkeeper's
-[app-handoff design](https://github.com/scooper4711/scrollkeeper/blob/main/docs/specs/app-handoff/design.md).
+reports a download. **What it gives:** links that ask Scrollkeeper for a map. The contract is in tabletop-kit's
+[COOPERATION.md](https://github.com/scooper4711/tabletop-kit/blob/main/COOPERATION.md#scrollkeepers-shared-folder).
 
 ## Dependency graph
 
