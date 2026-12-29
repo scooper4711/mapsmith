@@ -15,9 +15,9 @@
 ## Scenes
 - Mac: unchanged (`WindowGroup(for: URL.self)`, Open from Scrollkeeper window,
   Settings scene).
-- iOS: one `WindowGroup` whose `PadRootView` owns an `AppModel`. `onOpenURL`
-  and the file importer call `AppModel.open`, which replaces the shown file
-  (R1.5). Open from Scrollkeeper and Ink Prices are sheets.
+- iOS: one `WindowGroup` whose `PadRootView` owns an `AppModel` and a
+  `DocumentRouter`. `onOpenURL` and the file importer give the router the file,
+  and `AppModel.open` then replaces the shown one (R1.5). Open from Scrollkeeper and Ink Prices are sheets.
 
 ## Files the app may only read in place
 `AppModel.open` starts security-scoped access to the URL and stops it for the
@@ -30,7 +30,7 @@ One type per platform with the same surface: `page`, `printerName`,
 `paperName`.
 - Mac: wraps `NSPrintInfo` as before.
 - iOS: `PadPrintSetup` keeps tabletop-kit's `StandardPaper` (named size) and a margin in
-  `UserDefaults`; `page` is the paper inset by the margin. `TilePrinter` uses
+  `UserDefaults`; `page` is the paper inset by the margin. tabletop-kit's `ActualSizePrinter` uses
   `UIPrintInteractionController` with a `UIPrintPageRenderer` that draws each
   tile-PDF page at the paper's origin with no scaling (printing a PDF as
   `printingItem` would scale it to the printable area). Its delegate's
@@ -47,12 +47,12 @@ with the same save panel as a window sheet.
 
 ## Scrollkeeper on iOS
 tabletop-kit's `ApplicationLauncher` has `takesRequests`. The Mac launcher
-(`WorkspaceLauncher`, also tabletop-kit's) says yes; the iOS one (`PadLauncher`,
-Mapsmith's) says no, checks for Scrollkeeper with
+(`WorkspaceLauncher`) says yes; the iOS one (`PadLauncher`), also tabletop-kit's,
+says no, checks for Scrollkeeper with
 `canOpenURL("scrollkeeper://")` (listed in `LSApplicationQueriesSchemes`) and
 opens it with `UIApplication.open`. When the launcher takes no requests,
 `ScrollkeeperBridge.requestIndex` goes to `.noSharedLibrary` instead of asking,
-and the browser shows Open Scrollkeeper for titles not downloaded (R2.3).
+and the browser shows Download in Scrollkeeper for titles not downloaded (R2.3).
 The browser view (`ScrollkeeperBrowser`) is shared; the Mac wraps it in its
 window, the iPad in a sheet. Covers load through ImageIO as `CGImage`.
 

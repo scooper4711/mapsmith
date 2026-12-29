@@ -57,7 +57,7 @@
   region's currency (disabled for an unused cartridge) and a rated-pages field. A footer says where the rated yield is found. Each change
   is saved at once.
 - `AppModel.inkEstimateKey` is what the estimate depends on: the selected map,
-  the plan and the page. The inspector runs
+  the plan, the page and the crop. The inspector runs
   `AppModel.estimateInk()` in a `task(id:)` on that key, so a newer plan cancels
   an older estimate; the coverage is worked out in a detached task and kept in
   `AppModel.inkCoverage` with its key. `InkCostRow` in the Result section turns it into money with the
