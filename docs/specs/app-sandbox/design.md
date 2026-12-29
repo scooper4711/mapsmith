@@ -26,8 +26,8 @@
   `NOTARY_PASSWORD` secrets, or a notarytool keychain profile on a Mac) and
   staples the ticket to it. The team ID is kept only in the secrets and the
   keychain.
-- `DroppedImageStore` writes dropped images under `temporaryDirectory`, which
-  is inside the container.
+- `DroppedImageStore` writes dropped images to the caches folder, which is
+  inside the container.
 - SwiftUI doesn't restore document windows in the sandbox: it would need a
   security-scoped bookmark for each file, which the restored URL doesn't carry.
   Mapsmith opens with its empty window instead.

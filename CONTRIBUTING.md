@@ -23,7 +23,8 @@ make build
 make test
 ```
 
-`make run` opens the app. To try it, open any PDF of a map you own.
+[ARCHITECTURE.md](ARCHITECTURE.md) shows how the code is put together. `make run` opens the app. To try it,
+open any PDF of a map you own.
 
 ## Making a change
 
