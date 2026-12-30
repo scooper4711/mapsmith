@@ -139,7 +139,7 @@ flowchart LR
     preview["TilePreviewView"]
     list["MapListView"]
     printer["PrinterSection"]
-    check["GridCheckButton"]
+    check["GridCheckToggle"]
     cost["InkCostRow"]
     crop["CropView"]
 
@@ -158,7 +158,7 @@ flowchart LR
 | `DocumentWindow`, `PadRootView` | UI | The window around `ContentView`: one for each file on the Mac, one that shows the newest file on the iPad |
 | `TilePreviewView`, `CropView` | UI | Drawing the map with its pages or its crop, and following a drag |
 | `SettingsInspector`, `PrinterSection`, `InkCostRow` | UI | The settings and results beside the map |
-| `GridCheckButton`, `GridCheckLayout`, `GridCheckOverlay` | UI | Red squares over the map while the button is held, to check the scale by eye |
+| `GridCheckToggle`, `GridCheckLayout`, `GridCheckOverlay` | UI | Red squares over the map while the switch is on, to check the scale by eye |
 | `NumberField`, `DeferredNumberField` | UI | The number fields, around the core's `NumberEntry` |
 
 What differs between the devices goes in through `DocumentActions`: for "Open", the Mac shows a panel and the iPad a
