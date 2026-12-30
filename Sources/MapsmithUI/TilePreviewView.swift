@@ -10,6 +10,8 @@ struct TilePreviewView: View {
     /// How far the map has been dragged so far. A gesture state, so a drag the system cancels falls back to the
     /// model's alignment; the model gets the new one only when the drag ends.
     @GestureState private var dragTranslation: CGSize = .zero
+    /// How many times larger than the whole map it is shown.
+    @State private var zoom: CGFloat = 1
 
     var body: some View {
         if model.isCropping, model.preview != nil {
@@ -48,9 +50,12 @@ struct TilePreviewView: View {
     private func pages(of committed: TilePlan, over preview: CGImage) -> some View {
         GeometryReader { proxy in
             let image = orientedPreview(preview, rotated: committed.rotated)
-            let fitted = fittedSize(CGSize(width: image.width, height: image.height), in: proxy.size)
+            let whole = fittedSize(CGSize(width: image.width, height: image.height), in: proxy.size)
+            let fitted = CGSize(width: whole.width * zoom, height: whole.height * zoom)
+            let canTrim = committed.trimmedSlack != .zero && zoom == 1
             let scale = fitted.width / committed.mapSize.width
             let plan = draggedPlan(committed, scale: scale)
+            ScrollView([.horizontal, .vertical]) {
             ZStack(alignment: .topLeading) {
                 Image(decorative: image, scale: 1).resizable().frame(width: fitted.width, height: fitted.height)
                 TileOverlay(plan: plan, size: fitted)
@@ -64,10 +69,29 @@ struct TilePreviewView: View {
             .offset(TrimDrag.shift(of: plan, scale: scale))
             .shadow(radius: 4)
             .contentShape(Rectangle())
-            .gesture(trimDrag(plan: plan, scale: scale), isEnabled: plan.trimmedSlack != .zero)
-            .modifier(GrabPointer(isEnabled: plan.trimmedSlack != .zero))
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .gesture(trimDrag(plan: plan, scale: scale), isEnabled: canTrim)
+            .modifier(GrabPointer(isEnabled: canTrim))
+            .frame(minWidth: proxy.size.width, minHeight: proxy.size.height)
+            }
+            .scrollDisabled(zoom == 1)
+            .defaultScrollAnchor(.center)
+            .defaultScrollAnchor(.center, for: .sizeChanges)
+            .overlay(alignment: .bottomTrailing) { zoomButtons }
         }
+    }
+
+    private var zoomButtons: some View {
+        HStack {
+            Button("Zoom Out", systemImage: "minus.magnifyingglass") { zoom = max(1, zoom / 2) }
+                .labelStyle(.iconOnly).disabled(zoom == 1).accessibilityIdentifier("zoomOut")
+            Button("Zoom In", systemImage: "plus.magnifyingglass") { zoom = min(8, zoom * 2) }
+                .labelStyle(.iconOnly).disabled(zoom == 8).accessibilityIdentifier("zoomIn")
+            Button("Whole Map") { zoom = 1 }
+                .disabled(zoom == 1).accessibilityIdentifier("wholeMap")
+        }
+        .buttonStyle(.bordered)
+        .padding(8)
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 10))
     }
 
     /// Moves the map under the pages within the trimmed slack, following the pointer.
