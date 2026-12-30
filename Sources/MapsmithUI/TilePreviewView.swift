@@ -10,8 +10,7 @@ struct TilePreviewView: View {
     /// How far the map has been dragged so far. A gesture state, so a drag the system cancels falls back to the
     /// model's alignment; the model gets the new one only when the drag ends.
     @GestureState private var dragTranslation: CGSize = .zero
-    /// How many times larger than the whole map it is shown.
-    @State private var zoom: CGFloat = 1
+    @State private var zoom = MapZoom()
 
     var body: some View {
         if model.isCropping, model.preview != nil {
@@ -20,7 +19,8 @@ struct TilePreviewView: View {
             VStack(spacing: 12) {
                 pages(of: committed, over: preview)
                 if committed.trimmedSlack != .zero {
-                    Text("Drag the map to choose which edge is trimmed.")
+                    Text(zoom.showsWholeMap ? "Drag the map to choose which edge is trimmed."
+                         : "Zoom out to choose which edge is trimmed.")
                         .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
                         // Two lines at most on a small iPhone, so the map keeps its room; Settings say it full size.
                         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
@@ -46,52 +46,40 @@ struct TilePreviewView: View {
         }
     }
 
-    /// The map with the pages over it; a drag moves the map when an edge is trimmed.
+    /// The map with the pages over it, whole or zoomed in.
     private func pages(of committed: TilePlan, over preview: CGImage) -> some View {
         GeometryReader { proxy in
             let image = orientedPreview(preview, rotated: committed.rotated)
             let whole = fittedSize(CGSize(width: image.width, height: image.height), in: proxy.size)
-            let fitted = CGSize(width: whole.width * zoom, height: whole.height * zoom)
-            let canTrim = committed.trimmedSlack != .zero && zoom == 1
-            let scale = fitted.width / committed.mapSize.width
-            let plan = draggedPlan(committed, scale: scale)
-            ScrollView([.horizontal, .vertical]) {
-            ZStack(alignment: .topLeading) {
-                Image(decorative: image, scale: 1).resizable().frame(width: fitted.width, height: fitted.height)
-                TileOverlay(plan: plan, size: fitted)
-                if model.showsGridCheck {
-                    GridCheckOverlay(layout: gridCheckLayout(image: image, plan: plan)
-                        .scaled(by: fitted.width / CGFloat(image.width)))
-                        .frame(width: fitted.width, height: fitted.height)
-                }
+            ZoomableMap(zoom: $zoom, wholeSize: whole, visible: proxy.size) { size in
+                map(image, of: committed, size: size)
             }
-            .frame(width: fitted.width, height: fitted.height)
-            .offset(TrimDrag.shift(of: plan, scale: scale))
-            .shadow(radius: 4)
-            .contentShape(Rectangle())
-            .gesture(trimDrag(plan: plan, scale: scale), isEnabled: canTrim)
-            .modifier(GrabPointer(isEnabled: canTrim))
-            .frame(minWidth: proxy.size.width, minHeight: proxy.size.height)
-            }
-            .scrollDisabled(zoom == 1)
-            .defaultScrollAnchor(.center)
-            .defaultScrollAnchor(.center, for: .sizeChanges)
-            .overlay(alignment: .bottomTrailing) { zoomButtons }
         }
+        // Another map starts whole; another scale or paper keeps the zoom.
+        .onChange(of: model.selectedItemID) { zoom.showWholeMap() }
+        .onChange(of: model.crop) { zoom.showWholeMap() }
     }
 
-    private var zoomButtons: some View {
-        HStack {
-            Button("Zoom Out", systemImage: "minus.magnifyingglass") { zoom = max(1, zoom / 2) }
-                .labelStyle(.iconOnly).disabled(zoom == 1).accessibilityIdentifier("zoomOut")
-            Button("Zoom In", systemImage: "plus.magnifyingglass") { zoom = min(8, zoom * 2) }
-                .labelStyle(.iconOnly).disabled(zoom == 8).accessibilityIdentifier("zoomIn")
-            Button("Whole Map") { zoom = 1 }
-                .disabled(zoom == 1).accessibilityIdentifier("wholeMap")
+    /// The map at `size`; a drag moves the whole map when an edge is trimmed.
+    private func map(_ image: CGImage, of committed: TilePlan, size: CGSize) -> some View {
+        let scale = size.width / committed.mapSize.width
+        let plan = draggedPlan(committed, scale: scale)
+        let canTrim = plan.trimmedSlack != .zero && zoom.showsWholeMap
+        return ZStack(alignment: .topLeading) {
+            Image(decorative: image, scale: 1).resizable().frame(width: size.width, height: size.height)
+            TileOverlay(plan: plan, size: size)
+            if model.showsGridCheck {
+                GridCheckOverlay(layout: gridCheckLayout(image: image, plan: plan)
+                    .scaled(by: size.width / CGFloat(image.width)))
+                    .frame(width: size.width, height: size.height)
+            }
         }
-        .buttonStyle(.bordered)
-        .padding(8)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 10))
+        .frame(width: size.width, height: size.height)
+        .offset(TrimDrag.shift(of: plan, scale: scale))
+        .shadow(radius: 4)
+        .contentShape(Rectangle())
+        .gesture(trimDrag(plan: plan, scale: scale), isEnabled: canTrim)
+        .modifier(GrabPointer(isEnabled: canTrim))
     }
 
     /// Moves the map under the pages within the trimmed slack, following the pointer.
