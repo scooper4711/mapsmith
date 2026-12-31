@@ -138,6 +138,21 @@ import Testing
         }
     }
 
+    /// A made-up Flip-Mat page of 24 x 30 in at 150 DPI with one-inch squares, from the file to its scale: the squares
+    /// must come out as large as the PDF draws them. CI doesn't have the real ones, so it skips the test below.
+    @Test func aDrawnFlipMatHasOneInchSquares() throws {
+        let map = TestSupport.gridImage(width: 3600, height: 4500, spacing: 150, lineWidth: 2, noise: true)
+        let page = CGRect(x: 0, y: 0, width: 24 * pointsPerInch, height: 30 * pointsPerInch)
+        let url = try TestSupport.writePDF(pages: [[(map, page)]], pageSize: page.size)
+        defer { try? FileManager.default.removeItem(at: url) }
+
+        let item = try #require(MapItem.items(in: url).first)
+        let loaded = try MapLoader.load(item.source)
+        let pdfScale = try #require(loaded.fallbackPixelsPerInch)
+        let spacing = try GridDetector.spacing(in: loaded.image)
+        #expect(abs(spacing - pdfScale) / pdfScale < 0.005, "\(spacing) for \(pdfScale)")
+    }
+
     /// Flip-Mat squares are about 1 in at PDF scale; PZO7303E's are drawn 2% large, which
     /// is exactly what detection is for, so allow 3%.
     @Test(.enabled(if: TestSupport.hasSamplePDFs))
