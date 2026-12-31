@@ -12,6 +12,8 @@ struct ZoomableMap<Map: View>: View {
     @ViewBuilder let map: (CGSize) -> Map
 
     @State private var position = ScrollPosition()
+    /// How large the map was when the pinch began; nil without one.
+    @GestureState private var pinchedFrom: CGFloat?
 
     var body: some View {
         ScrollView([.horizontal, .vertical]) {
@@ -21,7 +23,15 @@ struct ZoomableMap<Map: View>: View {
         .scrollDisabled(zoom.showsWholeMap)
         .onScrollGeometryChange(for: ScrollGeometry.self, of: { $0 }, action: follow)
         .onChange(of: visible, initial: true) { shownPart.visible = visible }
+        .simultaneousGesture(pinch)
         .overlay(alignment: .bottomTrailing) { ZoomButtons(zoom: $zoom) }
+    }
+
+    /// A second way to zoom, beside the buttons; the middle stays in the middle.
+    private var pinch: some Gesture {
+        MagnifyGesture()
+            .updating($pinchedFrom) { _, start, _ in start = start ?? zoom.factor }
+            .onChanged { zoom.zoom(to: (pinchedFrom ?? zoom.factor) * $0.magnification) }
     }
 
     private var shownSize: CGSize {

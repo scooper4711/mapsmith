@@ -17,6 +17,18 @@ import Testing
         #expect(zoom.showsWholeMap)
     }
 
+    @Test func aPinchStopsAtTheWholeMapAndAtTheLimit() {
+        var zoom = MapZoom()
+        zoom.zoom(to: 2.5)
+        #expect(zoom.factor == 2.5)
+        zoom.zoomIn()
+        #expect(zoom.factor == 5)
+        zoom.zoom(to: 0.3)
+        #expect(zoom.showsWholeMap)
+        zoom.zoom(to: 40)
+        #expect(zoom.isAtLimit)
+    }
+
     @Test func theSameSpotStaysInTheMiddleWhenTheMapGrows() {
         let visible = CGSize(width: 400, height: 300)
         let smaller = MapScroll(map: CGSize(width: 800, height: 600), visible: visible)

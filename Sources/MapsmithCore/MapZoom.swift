@@ -15,6 +15,8 @@ public struct MapZoom: Equatable, Sendable {
     public mutating func zoomIn() { factor = min(Self.limit, factor * Self.step) }
     public mutating func zoomOut() { factor = max(1, factor / Self.step) }
     public mutating func showWholeMap() { factor = 1 }
+    /// Any size in between, for a pinch.
+    public mutating func zoom(to wanted: CGFloat) { factor = min(max(wanted, 1), Self.limit) }
 }
 
 /// Where a scrolled map is: the map in the middle of its content, which is never smaller than the visible part.

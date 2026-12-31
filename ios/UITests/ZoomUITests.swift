@@ -45,6 +45,26 @@ final class ZoomUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Drag the map to choose which edge is trimmed."].exists, app.debugDescription)
     }
 
+    func testTwoFingersZoomInAndBackToTheWholeMap() {
+        let whole = pageStep()
+        let map = app.scrollViews.containing(.staticText, identifier: "1").firstMatch
+        let first = pinchedFactor(of: map)
+        // XCTest counts its scale from fingers 14 points apart, but puts them down 6 to 7 apart (read from its recorded
+        // events, iOS 27.2): its 1.1 spreads them 2.2 to 2.6 times. The map follows the fingers, no more and no less.
+        XCTAssertTrue((1.9...3).contains(first), "Zoomed \(first) times")
+        // The same pinch again goes on from where the first one ended, and enlarges just as much.
+        let second = pinchedFactor(of: map)
+        XCTAssertEqual(second / first, 1, accuracy: 0.15, "Zoomed \(first) and then \(second) times")
+        XCTAssertTrue(button("wholeMap").isEnabled, app.debugDescription)
+        keepScreenshot(String(format: "Pinched in %.2f and %.2f times", first, second))
+        // Further than needed: the whole map is the smallest there is.
+        for _ in 0..<2 { map.pinch(withScale: 0.2, velocity: -1) }
+        settle()
+        XCTAssertEqual(pageStep(), whole, accuracy: slack)
+        XCTAssertFalse(button("wholeMap").isEnabled, app.debugDescription)
+        keepScreenshot("Pinched out")
+    }
+
     func testOneFingerMovesAZoomedMap() {
         button("zoomIn").tap()
         settle()
@@ -113,6 +133,14 @@ final class ZoomUITests: XCTestCase {
             button("wholeMap").tap()
             settle()
         }
+    }
+
+    /// How many times larger a small pinch makes the map.
+    private func pinchedFactor(of map: XCUIElement) -> CGFloat {
+        let before = pageStep()
+        map.pinch(withScale: 1.1, velocity: 0.2)
+        settle()
+        return pageStep() / before
     }
 
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
