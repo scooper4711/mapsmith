@@ -73,8 +73,8 @@ final class PhoneLayoutUITests: XCTestCase {
         XCTAssertEqual(positions, positions.sorted(), "Not in the order \(names)")
     }
 
-    /// The settings are a sheet over the map, which would hide the grid check's squares: no button for it.
-    func testTheSettingsHaveNoGridCheck() {
+    /// The settings are a sheet over the map; the grid switched on there is still on the map once they are closed.
+    func testTheGridIsSwitchedOnInTheSettings() {
         app.launchArguments = ["-UITestSample"]
         app.launch()
         XCTAssertTrue(waitForAMap(), app.debugDescription)
@@ -85,8 +85,18 @@ final class PhoneLayoutUITests: XCTestCase {
         // On a small iPhone the scale starts below the screen's edge.
         for _ in 0..<5 where !detected.exists { scrollDownALittle() }
         XCTAssertTrue(detected.exists, app.debugDescription)
-        XCTAssertFalse(app.descendants(matching: .any)["gridCheck"].exists, app.debugDescription)
+        let grid = app.switches["gridCheck"].firstMatch
+        for _ in 0..<5 where !grid.isHittable { scrollDownALittle() }
+        XCTAssertEqual(grid.value as? String, "0", app.debugDescription)
+        grid.tapSwitch()
+        let isOn = expectation(for: NSPredicate(format: "value == '1'"), evaluatedWith: grid)
+        // A simulator that has just started can take longer than 5 seconds to answer.
+        wait(for: [isOn], timeout: 20)
         keepScreenshot("iPhone settings")
+        app.swipeDown(velocity: .fast)
+        app.swipeDown(velocity: .fast)
+        keepScreenshot("iPhone map with the grid")
+        XCTAssertTrue(app.buttons["Print"].isHittable, "The settings still cover the map")
     }
 
     func testAFileOfSeveralMapsOpensOnItsFirst() {

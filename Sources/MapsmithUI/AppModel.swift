@@ -36,7 +36,7 @@ final class AppModel {
     var minimumSliverInches: Double = 1
     /// Where the pages sit when a thin edge strip is trimmed: dragged in the preview, centered for each new map.
     var trimAlignment = AppModel.centered
-    /// Whether red squares of the scale's size are drawn over the map, while the grid check is held down.
+    /// Whether red squares of the scale's size are drawn over the map, to check the scale by eye.
     var showsGridCheck = false
     /// Whether the preview shows the whole map with the crop rectangle to drag, instead of the pages.
     var isCropping = false

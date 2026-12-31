@@ -107,7 +107,7 @@ final class LayoutUITests: XCTestCase {
         keepScreenshot("Pages of the crop")
     }
 
-    /// What can be dragged and what is held down is said on screen (#114).
+    /// What can be dragged, and what draws the grid, is said on screen (#114).
     @MainActor
     func testTheMapAndTheGridCheckSayWhatToDo() throws {
         try skipOnAPhone()
@@ -118,6 +118,22 @@ final class LayoutUITests: XCTestCase {
             XCTAssertTrue(hint.isHittable, app.debugDescription)
             XCTAssertTrue(app.descendants(matching: .any)["gridCheck"].isHittable, app.debugDescription)
             keepScreenshot("Trimmed edge and grid check, \(name)")
+        }
+    }
+
+    /// The red squares stay on the map until they are switched off, and the switch says which it is.
+    @MainActor
+    func testTheGridStaysOnUntilItIsSwitchedOff() throws {
+        try skipOnAPhone()
+        showMap(.landscapeLeft)
+        let grid = app.switches["gridCheck"].firstMatch
+        XCTAssertEqual(grid.value as? String, "0")
+        for (value, name) in [("1", "on"), ("0", "off")] {
+            grid.tapSwitch()
+            let isSwitched = expectation(for: NSPredicate(format: "value == %@", value), evaluatedWith: grid)
+            // A simulator that has just started can take longer than 5 seconds to answer.
+            wait(for: [isSwitched], timeout: 20)
+            keepScreenshot("Grid \(name)")
         }
     }
 
@@ -178,8 +194,10 @@ final class LayoutUITests: XCTestCase {
         for action in ["Open", "Export PDF", "Print", "Ink Prices"] {
             XCTAssertTrue(app.buttons[action].isHittable, "No \(action) button in the toolbar")
         }
-        // The grid check sits beside Pixels per square, with the map in view.
-        XCTAssertTrue(app.descendants(matching: .any)["gridCheck"].isHittable, app.debugDescription)
+        // All of the grid's switch is in view beside the map, not only its top.
+        let grid = app.switches["gridCheck"].firstMatch
+        XCTAssertTrue(app.windows.firstMatch.frame.contains(grid.frame), app.debugDescription)
+        XCTAssertTrue(grid.isHittable, app.debugDescription)
         // Every page is on screen, none under the inspector.
         let lastPage = app.staticTexts["8"]
         XCTAssertTrue(lastPage.exists && lastPage.isHittable, app.debugDescription)

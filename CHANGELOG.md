@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - When a thin edge strip is skipped, a line under the map says that you can drag it to choose the edge
-- On the Mac and the iPad, the button that draws red squares over the map says what it does: Hold to Check Squares
+- The red squares that check the scale stay on the map until you turn them off: the grid button you had to hold is now a switch, Show Grid, and the iPhone has it too
 - On an iPhone held upright, Print comes right after Open in the toolbar, so it stays in view on every iPhone; what doesn't fit, such as Ink Prices and About, is under More. The file's name no longer takes room there
 
 ### Fixed

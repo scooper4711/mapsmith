@@ -5,7 +5,7 @@ import SwiftUI
 struct TilePreviewView: View {
     @Environment(AppModel.self) private var model
     @State private var rotatedPreview: (source: CGImage, rotated: CGImage)?
-    /// The grid check's squares, and the image, scale and size they were found for.
+    /// The grid check's squares in the image's pixels, and the image and scale they were found for.
     @State private var gridCheck: (key: GridCheckKey, layout: GridCheckLayout)?
     /// How far the map has been dragged so far. A gesture state, so a drag the system cancels falls back to the
     /// model's alignment; the model gets the new one only when the drag ends.
@@ -55,7 +55,8 @@ struct TilePreviewView: View {
                 Image(decorative: image, scale: 1).resizable().frame(width: fitted.width, height: fitted.height)
                 TileOverlay(plan: plan, size: fitted)
                 if model.showsGridCheck {
-                    GridCheckOverlay(layout: gridCheckLayout(image: image, plan: plan, size: fitted))
+                    GridCheckOverlay(layout: gridCheckLayout(image: image, plan: plan)
+                        .scaled(by: fitted.width / CGFloat(image.width)))
                         .frame(width: fitted.width, height: fitted.height)
                 }
             }
@@ -95,11 +96,11 @@ struct TilePreviewView: View {
         return turned
     }
 
-    /// The grid check's squares, found again only when the image, the scale or the shown size changed.
-    private func gridCheckLayout(image: CGImage, plan: TilePlan, size: CGSize) -> GridCheckLayout {
-        let key = GridCheckKey(image: ObjectIdentifier(image), pixelsPerInch: plan.pixelsPerInch, size: size)
+    /// The grid check's squares, found again only when the image or the scale changed.
+    private func gridCheckLayout(image: CGImage, plan: TilePlan) -> GridCheckLayout {
+        let key = GridCheckKey(image: image, pixelsPerInch: plan.pixelsPerInch)
         if let cached = gridCheck, cached.key == key { return cached.layout }
-        let layout = GridCheckLayout(image: image, plan: plan, size: size)
+        let layout = GridCheckLayout(image: image, plan: plan)
         DispatchQueue.main.async { gridCheck = (key, layout) }
         return layout
     }
@@ -125,9 +126,13 @@ private struct GrabPointer: ViewModifier {
 
 /// What the grid check's squares depend on.
 private struct GridCheckKey: Equatable {
-    let image: ObjectIdentifier
+    /// Kept, so that another map can't take its place in memory and pass for it.
+    let image: CGImage
     let pixelsPerInch: CGFloat
-    let size: CGSize
+
+    static func == (one: GridCheckKey, other: GridCheckKey) -> Bool {
+        one.image === other.image && one.pixelsPerInch == other.pixelsPerInch
+    }
 }
 
 /// Outlines and numbers each printer page over the map; shades trimmed edges.

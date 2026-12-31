@@ -2,56 +2,49 @@ import CoreGraphics
 import MapsmithCore
 import SwiftUI
 
-/// Shows the grid check over the map for as long as it is held down.
-struct GridCheckButton: View {
+/// Shows the grid check over the map until it is switched off.
+struct GridCheckToggle: View {
     @Environment(AppModel.self) private var model
-    /// Where the settings are a sheet over the map, holding the button would hide the squares it draws.
-    @Environment(\.settingsAreBesideTheMap) private var isBesideTheMap
-    private let shape = RoundedRectangle(cornerRadius: 8)
 
     var body: some View {
-        if isBesideTheMap { button }
+        @Bindable var model = model
+        // The words are under the switch, not in its label: there they get half the iPad's narrow column and wrap.
+        VStack(alignment: .leading, spacing: 4) {
+            Toggle("Show Grid", isOn: $model.showsGridCheck)
+                .disabled(model.plan == nil || model.isCropping)
+                .accessibilityHint(explanation)
+                .accessibilityIdentifier("gridCheck")
+            Text(explanation)
+                .font(.caption).foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+        }
     }
 
-    private var button: some View {
-        // Not a Label, which a form gives a wide icon column: the words then wrap beside a map on the iPad.
-        HStack(spacing: 6) {
-            Image(systemName: "grid")
-            Text("Hold to Check Squares")
-        }
-        .font(.subheadline)
-        .foregroundStyle(model.showsGridCheck ? Color.red : Color.accentColor)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .background(.quaternary, in: shape)
-        .contentShape(shape)
-        .onLongPressGesture(minimumDuration: .infinity, perform: {},
-                            onPressingChanged: { model.showsGridCheck = $0 })
-        .disabled(model.plan == nil)
-        .opacity(model.plan == nil ? 0.5 : 1)
-        .help("Hold to draw squares of this size over the map")
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Check Squares")
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { model.showsGridCheck.toggle() }
-        .accessibilityIdentifier("gridCheck")
-        // The line under the row starts at the button, not at its words.
-        .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
+    /// What the switch does, or why it can't be used now.
+    private var explanation: String {
+        if model.plan == nil { return "Works once the map is split into pages." }
+        if model.isCropping { return "Works again when you're done cropping." }
+        return "Red squares to check the scale. They aren't printed."
     }
 }
 
-/// Where the check's squares fall on a shown map, in points.
+/// Where the check's squares fall on a map, in the units of the size it is shown at.
 struct GridCheckLayout: Equatable {
     var square: CGFloat
     var origin: CGPoint
 
-    /// The squares of `plan`'s scale over `image` shown at `size`, lined up with the grid drawn in it.
-    init(image: CGImage, plan: TilePlan, size: CGSize) {
-        let imageSquare = plan.pixelsPerInch * CGFloat(image.width) / plan.mapSize.width
-        let factor = size.width / CGFloat(image.width)
-        let found = (try? GridDetector.origin(in: image, spacing: imageSquare)) ?? .zero
-        square = imageSquare * factor
-        origin = CGPoint(x: found.x * factor, y: found.y * factor)
+    /// The squares of `plan`'s scale in the pixels of `image`, lined up with the grid drawn in it.
+    init(image: CGImage, plan: TilePlan) {
+        square = plan.pixelsPerInch * CGFloat(image.width) / plan.mapSize.width
+        origin = (try? GridDetector.origin(in: image, spacing: square)) ?? .zero
+    }
+
+    /// The same squares on a map shown `factor` times as large.
+    func scaled(by factor: CGFloat) -> GridCheckLayout {
+        var scaled = self
+        scaled.square *= factor
+        scaled.origin = CGPoint(x: origin.x * factor, y: origin.y * factor)
+        return scaled
     }
 }
 

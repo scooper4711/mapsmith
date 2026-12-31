@@ -16,3 +16,11 @@ extension XCUIApplication {
         button.tap()
     }
 }
+
+extension XCUIElement {
+    /// Taps the control of a switch in a form. The element is the whole row, and a tap on its words does nothing.
+    @MainActor
+    func tapSwitch() {
+        coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0)).withOffset(CGVector(dx: -49, dy: 25)).tap()
+    }
+}

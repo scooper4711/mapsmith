@@ -15,8 +15,6 @@ struct DocumentActions {
 
 extension EnvironmentValues {
     @Entry var documentActions = DocumentActions()
-    /// Whether the settings sit beside the map rather than in a sheet over it.
-    @Entry var settingsAreBesideTheMap = true
 }
 
 struct ContentView: View {
@@ -52,7 +50,6 @@ struct ContentView: View {
                 .inspector(isPresented: $showsInspector) {
                     SettingsInspector()
                         .inspectorColumnWidth(min: 260, ideal: 280, max: 360)
-                        .environment(\.settingsAreBesideTheMap, isInspectorBesideTheMap)
                 }
         }
         #if os(iOS)
@@ -94,10 +91,7 @@ struct ContentView: View {
     }
     #endif
 
-    /// The inspector is a column beside the map, except at a compact width, where it is a sheet.
-    private var isInspectorBesideTheMap: Bool { !isCompact }
-
-    /// True on an iPhone in portrait and in a narrow window on the iPad.
+    /// True on an iPhone in portrait and in a narrow window on the iPad, where the inspector is a sheet over the map.
     private var isCompact: Bool {
         #if os(iOS)
         sizeClass == .compact
