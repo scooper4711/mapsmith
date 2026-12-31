@@ -5,8 +5,6 @@ import SwiftUI
 struct TilePreviewView: View {
     @Environment(AppModel.self) private var model
     @State private var rotatedPreview: (source: CGImage, rotated: CGImage)?
-    /// The grid check's squares in the image's pixels, and the image and scale they were found for.
-    @State private var gridCheck: (key: GridCheckKey, layout: GridCheckLayout)?
     /// How far the map has been dragged so far. A gesture state, so a drag the system cancels falls back to the
     /// model's alignment; the model gets the new one only when the drag ends.
     @GestureState private var dragTranslation: CGSize = .zero
@@ -58,6 +56,7 @@ struct TilePreviewView: View {
         // Another map starts whole; another scale or paper keeps the zoom.
         .onChange(of: model.selectedItemID) { zoom.showWholeMap() }
         .onChange(of: model.crop) { zoom.showWholeMap() }
+        .task(id: model.gridKey) { await model.findGrid() }
     }
 
     /// The map at `size`; a drag moves the whole map when an edge is trimmed.
@@ -68,9 +67,8 @@ struct TilePreviewView: View {
         return ZStack(alignment: .topLeading) {
             Image(decorative: image, scale: 1).resizable().frame(width: size.width, height: size.height)
             TileOverlay(plan: plan, size: size)
-            if model.showsGridCheck {
-                GridCheckOverlay(layout: gridCheckLayout(image: image, plan: plan)
-                    .scaled(by: size.width / CGFloat(image.width)))
+            if model.showsGridCheck, let grid = shownGrid(of: plan) {
+                GridCheckOverlay(grid: grid.scaled(by: scale))
                     .frame(width: size.width, height: size.height)
             }
         }
@@ -108,13 +106,11 @@ struct TilePreviewView: View {
         return turned
     }
 
-    /// The grid check's squares, found again only when the image or the scale changed.
-    private func gridCheckLayout(image: CGImage, plan: TilePlan) -> GridCheckLayout {
-        let key = GridCheckKey(image: image, pixelsPerInch: plan.pixelsPerInch)
-        if let cached = gridCheck, cached.key == key { return cached.layout }
-        let layout = GridCheckLayout(image: image, plan: plan)
-        DispatchQueue.main.async { gridCheck = (key, layout) }
-        return layout
+    /// The map's grid on the printed part of it, turned with the pages.
+    private func shownGrid(of plan: TilePlan) -> MapGrid? {
+        guard let grid = model.gridFinder.grid(spacing: plan.pixelsPerInch) else { return nil }
+        let printed = model.crop.map { grid.cropped(to: $0.rect) } ?? grid
+        return plan.rotated ? printed.rotatedClockwise(height: plan.mapSize.width) : printed
     }
 
     private func fittedSize(_ size: CGSize, in bounds: CGSize) -> CGSize {
@@ -133,17 +129,6 @@ private struct GrabPointer: ViewModifier {
         #else
         content
         #endif
-    }
-}
-
-/// What the grid check's squares depend on.
-private struct GridCheckKey: Equatable {
-    /// Kept, so that another map can't take its place in memory and pass for it.
-    let image: CGImage
-    let pixelsPerInch: CGFloat
-
-    static func == (one: GridCheckKey, other: GridCheckKey) -> Bool {
-        one.image === other.image && one.pixelsPerInch == other.pixelsPerInch
     }
 }
 
