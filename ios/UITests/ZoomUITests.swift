@@ -92,6 +92,29 @@ final class ZoomUITests: XCTestCase {
         }
     }
 
+    /// A zoomed map starts at the edge of the screen, wherever its trimmed strip is, and can still be trimmed later.
+    func testAMapWithAMovedTrimIsZoomedFromEdgeToEdge() {
+        app.terminate()
+        app.launchArguments = ["-UITestSample"] + UITestLaunch.wideTrimmedEdge
+        app.launch()
+        XCTAssertTrue(app.staticTexts["1"].waitForExistence(timeout: 30), app.debugDescription)
+        settle()
+        for (distance, strip, name) in [(150.0, 0.0, "right"), (-150.0, UITestLaunch.wideTrimmedPart, "left")] {
+            drag(by: CGVector(dx: distance, dy: 0))
+            settle()
+            button("zoomIn").tap()
+            settle()
+            keepScreenshot("Trimmed at the \(name), 2x")
+            for _ in 0..<3 { drag(by: CGVector(dx: 150, dy: 0)) }
+            settle()
+            keepScreenshot("Trimmed at the \(name), left edge")
+            let map = app.scrollViews.containing(.staticText, identifier: "1").firstMatch.frame
+            XCTAssertEqual(page("1").frame.midX - map.minX, (0.5 + strip) * pageStep(), accuracy: slack)
+            button("wholeMap").tap()
+            settle()
+        }
+    }
+
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
     private func button(_ identifier: String) -> XCUIElement { app.buttons[identifier].firstMatch }

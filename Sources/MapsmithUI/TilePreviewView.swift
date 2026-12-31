@@ -74,7 +74,8 @@ struct TilePreviewView: View {
             }
         }
         .frame(width: size.width, height: size.height)
-        .offset(TrimDrag.shift(of: plan, scale: scale))
+        // The pages hold still for a trim drag. A zoomed map has none, and its visible part is counted from its corner.
+        .offset(model.zoom.showsWholeMap ? TrimDrag.shift(of: plan, scale: scale) : .zero)
         // The shadow of a zoomed map is out of sight, and as large as the map to draw.
         .shadow(radius: model.zoom.showsWholeMap ? 4 : 0)
         .contentShape(Rectangle())
