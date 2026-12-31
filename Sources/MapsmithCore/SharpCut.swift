@@ -90,3 +90,24 @@ public struct NewestCut {
         if cut.request == wanted { shown = cut }
     }
 }
+
+/// Lets one cut run at a time: each reads the whole map again, and a large one takes hundreds of megabytes.
+@MainActor
+public final class CutQueue {
+    private var running: Task<SharpCut?, Never>?
+
+    public init() {}
+
+    /// Runs `work` once the cut before it has ended; nil when the calling task was canceled by then. Work that has
+    /// started can't be stopped, so the newest of several waiting tasks is the only one that isn't canceled.
+    public func run(_ work: @escaping @Sendable () -> SharpCut?) async -> SharpCut? {
+        while let before = running {
+            _ = await before.value
+            if running == before { running = nil }
+        }
+        guard !Task.isCancelled else { return nil }
+        let cutting = Task.detached(priority: .userInitiated, operation: work)
+        running = cutting
+        return await cutting.value
+    }
+}

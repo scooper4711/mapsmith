@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import Synchronization
 import Testing
 @testable import MapsmithCore
 
@@ -97,4 +98,32 @@ import Testing
         newest.want(nil)
         #expect(newest.shown == nil)
     }
+
+    /// Moving on in short steps: the cut that runs ends first, the ones in between never start.
+    @MainActor @Test func onlyOneCutRunsAtATime() async throws {
+        let cut = try request(try map(), part: CGRect(x: 0, y: 0, width: 0.5, height: 0.5)).cut()
+        let queue = CutQueue(), log = CutLog(), gate = DispatchSemaphore(value: 0)
+        let first = Task { await queue.run { log.start("first"); gate.wait(); log.end("first"); return cut } }
+        while log.entries.isEmpty { await Task.yield() }
+        let between = Task { await queue.run { log.start("between"); return cut } }
+        await Task.yield()
+        between.cancel()
+        let last = Task { await queue.run { log.start("last"); log.end("last"); return cut } }
+        await Task.yield()
+        #expect(log.entries == ["first starts"])
+        gate.signal()
+        let results = await [first.value != nil, between.value != nil, last.value != nil]
+        #expect(results == [true, false, true])
+        #expect(log.entries == ["first starts", "first ends", "last starts", "last ends"])
+    }
+}
+
+/// What the cuts did, in order.
+private final class CutLog: Sendable {
+    private let log = Mutex<[String]>([])
+
+    var entries: [String] { log.withLock { $0 } }
+
+    func start(_ name: String) { log.withLock { $0.append("\(name) starts") } }
+    func end(_ name: String) { log.withLock { $0.append("\(name) ends") } }
 }

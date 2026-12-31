@@ -157,7 +157,7 @@ flowchart LR
 | `AppModel` | UI | The state of the window, and asking the other subsystems for their work |
 | `DocumentWindow`, `PadRootView` | UI | The window around `ContentView`: one for each file on the Mac, one that shows the newest file on the iPad |
 | `TilePreviewView`, `CropView` | UI | Drawing the map with its pages or its crop, and following a drag |
-| `ZoomableMap`, `SharpMapPart`, `MapZoom`, `NewestCut` | UI, Core | Zooming, scrolling, sharp visible part |
+| `ZoomableMap`, `SharpMapPart`, `MapZoom`, `NewestCut`, `CutQueue` | UI, Core | Zooming, scrolling, sharp visible part |
 | `SettingsInspector`, `PrinterSection`, `InkCostRow` | UI | The settings and results beside the map |
 | `GridCheckToggle`, `GridCheckOverlay` | UI | Red squares over the map, to check the scale by eye |
 | `NumberField`, `DeferredNumberField` | UI | The number fields, around the core's `NumberEntry` |

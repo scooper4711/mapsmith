@@ -7,6 +7,8 @@ final class ShownPart {
     /// The spot of the map in the middle, which stays there when the map or the window changes its size.
     var center = MapScroll.middle
     var visible = CGSize.zero
+    /// Lives as long as the preview, so that a cut still running when the user zooms out holds back the next one.
+    let cuts = CutQueue()
 
     func part(of size: CGSize) -> CGRect {
         MapScroll(map: size, visible: visible).visiblePart(centering: center)
@@ -52,8 +54,7 @@ struct SharpMapPart: View {
         newest.want(request)
         try? await Task.sleep(for: Self.pause)
         guard !Task.isCancelled else { return }
-        let cut = await Task.detached(priority: .userInitiated) { try? request.cut() }.value
-        if let cut { newest.finish(cut) }
+        if let cut = await shownPart.cuts.run({ try? request.cut() }) { newest.finish(cut) }
     }
 }
 
