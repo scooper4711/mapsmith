@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Zoom in on the map and move around it, with the buttons on the map or in the View menu, to check the grid and the page edges up close
+- Zoom in on the map and move around it, with two fingers, the buttons below the map or the View menu, to check the grid and the page edges up close
 
 ### Changed
 - When a thin edge strip is skipped, a line under the map says that you can drag it to choose the edge

@@ -1,7 +1,7 @@
 import MapsmithCore
 import SwiftUI
 
-/// Shows the whole map, or a part of it larger, with the buttons for it. Scrolling moves around a zoomed map; the
+/// Shows the whole map, or a part of it larger. Scrolling moves around a zoomed map; the
 /// whole map doesn't scroll, so a drag on it is free to choose the trimmed edge.
 struct ZoomableMap<Map: View>: View {
     @Binding var zoom: MapZoom
@@ -24,7 +24,6 @@ struct ZoomableMap<Map: View>: View {
         .onScrollGeometryChange(for: ScrollGeometry.self, of: { $0 }, action: follow)
         .onChange(of: visible, initial: true) { shownPart.visible = visible }
         .simultaneousGesture(pinch)
-        .overlay(alignment: .bottomTrailing) { ZoomButtons(zoom: $zoom) }
     }
 
     /// A second way to zoom, beside the buttons; the middle stays in the middle.
@@ -49,6 +48,39 @@ struct ZoomableMap<Map: View>: View {
     }
 }
 
+/// What is below the map: how to choose the trimmed edge, and the buttons to zoom. Never on the map, whose last corner
+/// can't be scrolled out from under them.
+struct MapFooter: View {
+    @Binding var zoom: MapZoom
+    let isTrimmed: Bool
+
+    var body: some View {
+        // Side by side where the hint has room for two short lines, so a low screen keeps its map.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                hint.frame(minWidth: 0, idealWidth: 160, maxWidth: .infinity)
+                ZoomButtons(zoom: $zoom)
+            }
+            VStack(spacing: 12) {
+                if isTrimmed { hint }
+                ZoomButtons(zoom: $zoom)
+            }
+        }
+        // Two lines at most on a small iPhone, so the map keeps its room; Settings say it full size.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+
+    /// Takes the room of the longer hint, so the map keeps its size when the words change.
+    private var hint: some View {
+        Text(Self.dragHint).hidden()
+            .overlay { Text(zoom.showsWholeMap ? Self.dragHint : "Zoom out to choose which edge is trimmed.") }
+            .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            .opacity(isTrimmed ? 1 : 0).accessibilityHidden(!isTrimmed)
+    }
+
+    private static let dragHint = "Drag the map to choose which edge is trimmed."
+}
+
 /// Visible buttons, since a pinch is easy to miss.
 private struct ZoomButtons: View {
     @Binding var zoom: MapZoom
@@ -63,8 +95,11 @@ private struct ZoomButtons: View {
                 .disabled(zoom.showsWholeMap).accessibilityIdentifier("wholeMap")
         }
         .buttonStyle(.bordered)
-        .padding(8)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
-        .padding(8)
+        .fixedSize()
+        // The plus is Shift with the equals key on a US keyboard, and the menu's Command-plus insists on the Shift.
+        .background {
+            Button("Zoom In") { zoom.zoomIn() }
+                .keyboardShortcut("=").disabled(zoom.isAtLimit).opacity(0).accessibilityHidden(true)
+        }
     }
 }

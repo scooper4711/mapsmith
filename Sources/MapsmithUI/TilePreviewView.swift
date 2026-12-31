@@ -11,18 +11,13 @@ struct TilePreviewView: View {
     @State private var shownPart = ShownPart()
 
     var body: some View {
+        @Bindable var model = model
         if model.isCropping, model.preview != nil {
             CropView()
         } else if let preview = model.printedPreview, let committed = model.plan {
             VStack(spacing: 12) {
                 pages(of: committed, over: preview)
-                if committed.trimmedSlack != .zero {
-                    Text(model.zoom.showsWholeMap ? "Drag the map to choose which edge is trimmed."
-                         : "Zoom out to choose which edge is trimmed.")
-                        .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                        // Two lines at most on a small iPhone, so the map keeps its room; Settings say it full size.
-                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                }
+                MapFooter(zoom: $model.zoom, isTrimmed: committed.trimmedSlack != .zero)
             }
             .padding(24)
         } else if model.isBusy {

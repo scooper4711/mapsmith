@@ -45,6 +45,35 @@ final class ZoomUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Drag the map to choose which edge is trimmed."].exists, app.debugDescription)
     }
 
+    /// Also with the largest text and on a device held sideways, where the map has the least room.
+    func testTheButtonsLieBelowTheMap() {
+        app.terminate()
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["1"].waitForExistence(timeout: 30), app.debugDescription)
+        for (orientation, name) in [(UIDeviceOrientation.portrait, "upright"), (.landscapeLeft, "sideways")] {
+            XCUIDevice.shared.orientation = orientation
+            settle()
+            let map = app.scrollViews.containing(.staticText, identifier: "1").firstMatch.frame
+            for identifier in ["zoomOut", "zoomIn", "wholeMap"] {
+                XCTAssertGreaterThanOrEqual(button(identifier).frame.minY, map.maxY, identifier)
+                XCTAssertTrue(app.windows.firstMatch.frame.contains(button(identifier).frame), identifier)
+            }
+            keepScreenshot("Largest text, \(name), map \(Int(map.width)) by \(Int(map.height))")
+        }
+    }
+
+    /// Both ways to type it on a US keyboard, with and without Shift.
+    func testCommandPlusAndCommandEqualsZoomIn() throws {
+        try XCTSkipUnless(isPad, "Keyboards are an iPad's.")
+        let whole = pageStep()
+        for (key, factor) in [("=", 2.0), ("+", 4), ("-", 2), ("0", 1)] {
+            app.typeKey(key, modifierFlags: .command)
+            settle()
+            XCTAssertEqual(pageStep(), factor * whole, accuracy: slack, "Command and \(key)")
+        }
+    }
+
     func testTwoFingersZoomInAndBackToTheWholeMap() {
         let whole = pageStep()
         let map = app.scrollViews.containing(.staticText, identifier: "1").firstMatch
