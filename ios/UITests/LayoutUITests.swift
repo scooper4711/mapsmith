@@ -197,6 +197,7 @@ final class LayoutUITests: XCTestCase {
         // All of the grid's switch is in view beside the map, not only its top.
         let grid = app.switches["gridCheck"].firstMatch
         XCTAssertTrue(app.windows.firstMatch.frame.contains(grid.frame), app.debugDescription)
+        XCTAssertTrue(grid.isHittable, app.debugDescription)
         // Every page is on screen, none under the inspector.
         let lastPage = app.staticTexts["8"]
         XCTAssertTrue(lastPage.exists && lastPage.isHittable, app.debugDescription)
