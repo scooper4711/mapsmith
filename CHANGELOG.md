@@ -7,26 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-- On the Mac and the iPad, hold the grid button beside Pixels per square to draw red squares of that size over the map and check the scale
-- When a thin edge strip is skipped, drag the map to choose which edge loses it and where the page seams fall
-- Crop the map to print only part of it, such as one area of a poster map or a map without its border or legend: the crop's edges snap to the grid, so the pages still start on a square
-- On the iPad and iPhone, Open from Scrollkeeper is under Open in the toolbar while a map is open, and in the iPad's File menu with Open… (Shift-Command-O and Command-O)
-
 ### Changed
 - When a thin edge strip is skipped, a line under the map says that you can drag it to choose the edge
 - On the Mac and the iPad, the button that draws red squares over the map says what it does: Hold to Check Squares
 - On an iPhone held upright, Print comes right after Open in the toolbar, so it stays in view on every iPhone; what doesn't fit, such as Ink Prices and About, is under More. The file's name no longer takes room there
 
 ### Fixed
-- The grid of a map with faint grid lines between dark walls is found
-- A map without grid lines, such as walls on a textured floor or walls all of one thickness, is no longer taken for a grid and printed at a wrong scale; Mapsmith uses the scale the file declares, or asks for one when it declares none
-- The grid of a large map with thin grid lines, such as 43 or 58 squares across, is found at its true size instead of twice it or a little off
-- A typed scale such as 85 px per square stays 85 instead of turning into 85.01 when you leave the field
 - When a map's pages can't be printed, Mapsmith says so instead of doing nothing
 - The numbers you can change, such as Pixels per square and Margin, have a border, so they no longer look like the facts beside them
 - A number typed very quickly, such as a margin or an ink price, no longer turns back into the old one
 - A scale of 0, which Mapsmith can't use, no longer stays in the field; it shows the scale in use again
+
+## [2.3.0] - 2026-12-31
+
+### Added
+- On the Mac and the iPad, hold the grid button beside Pixels per square to draw red squares of that size over the map and check the scale
+- When a thin edge strip is skipped, drag the map to choose which edge loses it and where the page seams fall
+- Crop the map to print only part of it, such as one area of a poster map or a map without its border or legend: the crop's edges snap to the grid, so the pages still start on a square
+- On the iPad and iPhone, Open from Scrollkeeper is under Open in the toolbar while a map is open, and in the iPad's File menu with Open… (Shift-Command-O and Command-O)
+
+### Fixed
+- The grid of a map with faint grid lines between dark walls is found
+- A map without grid lines, such as walls on a textured floor or walls all of one thickness, is no longer taken for a grid and printed at a wrong scale; Mapsmith uses the scale the file declares, or asks for one when it declares none
+- The grid of a large map with thin grid lines, such as 43 or 58 squares across, is found at its true size instead of twice it or a little off
+- A typed scale such as 85 px per square stays 85 instead of turning into 85.01 when you leave the field
+
+[2.3.0]: https://github.com/scooper4711/mapsmith/releases/tag/v2.3.0
 
 ## [2.2.0] - 2026-12-06
 
