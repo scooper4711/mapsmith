@@ -24,6 +24,7 @@ public struct MapsmithApp: App {
         .defaultSize(width: 1300, height: 850)
         .commands {
             AppCommands(router: appDelegate.router, recents: appDelegate.recents, clipboard: appDelegate.clipboard)
+            ZoomCommands()
             AboutCommands(info: .mapsmith)
         }
 
@@ -84,11 +85,6 @@ struct AppCommands: Commands {
                 .disabled(model?.plan == nil)
         }
     }
-}
-
-extension FocusedValues {
-    /// The model of the frontmost document window, for the menu bar.
-    @Entry var documentModel: AppModel?
 }
 
 @MainActor
