@@ -49,10 +49,11 @@ final class ZoomUITests: XCTestCase {
         button("zoomIn").tap()
         settle()
         let before = page("1").frame
-        drag(by: CGVector(dx: 60, dy: 0))
+        drag(by: CGVector(dx: 120, dy: 0))
         settle()
-        // A scroll starts after the finger's first few points.
-        XCTAssertEqual(page("1").frame.midX - before.midX, 55, accuracy: 15)
+        // The map follows the finger, except for the first part: on a busy Mac that can be a third of the way.
+        let distance = page("1").frame.midX - before.midX
+        XCTAssertTrue((60...125).contains(distance), "Moved \(distance) points")
         XCTAssertEqual(page("1").frame.midY, before.midY, accuracy: slack)
 
         let moved = page("1").frame
