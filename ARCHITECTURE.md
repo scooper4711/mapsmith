@@ -118,9 +118,9 @@ below has a column that says which: "Core" or "UI".
 
 | Subsystem | Owns | Where it runs |
 | --- | --- | --- |
-| **The window** | The open map and everything chosen for it, until it closes | Main actor |
+| **The window** | The open map and everything chosen for it, until it closes | Main actor; cutting a zoomed map in a background task |
 | **Opening files** | Files waiting for a window, the Open Recent list, copies of dropped maps | Main actor; dropped data is saved on the thread the system delivers it on |
-| **Map and scale** | Nothing | Loading, the grid and the thumbnails in background tasks. Listing the maps in a file, and finding where the grid's lines lie for the crop and the check squares, on the main actor |
+| **Map and scale** | Nothing | Loading, the grid and the thumbnails in background tasks. Listing the maps in a file, and finding the grid's lines for a crop, on the main actor |
 | **Crop and pages** | Nothing: a plan is worked out, never stored | Plain values, for any thread; today the main actor asks for them |
 | **Print and export** | The page setup on the Mac; the paper, margin and printer on the iPad | The PDF in a background task, the rest on the main actor |
 | **Ink cost** | The ink prices for each printer | The estimate in a background task, the prices on the main actor |
@@ -157,8 +157,9 @@ flowchart LR
 | `AppModel` | UI | The state of the window, and asking the other subsystems for their work |
 | `DocumentWindow`, `PadRootView` | UI | The window around `ContentView`: one for each file on the Mac, one that shows the newest file on the iPad |
 | `TilePreviewView`, `CropView` | UI | Drawing the map with its pages or its crop, and following a drag |
+| `ZoomableMap`, `SharpMapPart`, `MapZoom`, `NewestCut`, `CutQueue` | UI, Core | Zooming, scrolling, sharp visible part |
 | `SettingsInspector`, `PrinterSection`, `InkCostRow` | UI | The settings and results beside the map |
-| `GridCheckToggle`, `GridCheckLayout`, `GridCheckOverlay` | UI | Red squares over the map while the switch is on, to check the scale by eye |
+| `GridCheckToggle`, `GridCheckOverlay` | UI | Red squares over the map, to check the scale by eye |
 | `NumberField`, `DeferredNumberField` | UI | The number fields, around the core's `NumberEntry` |
 
 What differs between the devices goes in through `DocumentActions`: for "Open", the Mac shows a panel and the iPad a
@@ -264,6 +265,7 @@ flowchart TB
 | `PDFMapFinder` | Core | The large images on a PDF's pages. A PDF without any gives its whole pages |
 | `MapLoader` | Core | A map's pixels at the resolution of its image, within limits, its thumbnail, and the scale the file states |
 | `GridDetector`, `GrayImage` | Core | The size of a square and where the lines lie, from the strength of the edges |
+| `MapGrid`, `GridFinder` | Core, UI | One grid for the squares and the crop |
 | `MapAnalysis`, `ScaleSource` | UI | Loading a map, asking for its grid, and falling back to the file's scale |
 | `ScaleEntry`, `NumberEntry` | Core | What a typed scale means, and keeping typed digits while the screen redraws |
 
@@ -471,13 +473,12 @@ works there anyway:
 
 - **`AppModel` does a lot**: opening, choosing, the crop, the ink estimate, and export and print. A next feature should
   bring its own type rather than add to it.
-- **Some logic without a screen is in `MapsmithUI`**, where no unit test reaches it: `MapAnalysis` and `ScaleSource`,
-  `GridCheckLayout`, and `InkEstimate`. They could move to the core as they are.
+- **Some logic without a screen is in `MapsmithUI`**, where no unit test reaches it: `MapAnalysis`, `ScaleSource`
+  and `InkEstimate`. They could move to the core as they are.
 - **Turning an image, and the error for a failed image step, are the export's**, yet the crop, the ink estimate and
   the preview use them. This is why the crop and the export depend on each other.
 - **The two `PrintSetup` types match only by agreement.** No protocol says what both must offer.
 - **The iPad's `PrintSetup` uses `UserDefaults` directly**, while the ink prices go through the kit's `SettingsStorage`.
-- **Lining up with the grid happens on the main actor**, once for each scale while cropping, where a large map takes the
-  longest.
+- **A crop finds the grid's lines on the main actor**, unless Show Grid already has them.
 - **Two small rules exist twice**: fitting an image into a view (`TilePreviewView`, `CropView`), and preferring PNG
   (`MapDrop`, `ClipboardMap`).

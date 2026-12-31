@@ -56,15 +56,3 @@ public struct MapCrop: Equatable, Sendable {
         return stops.min { abs($0 - value) < abs($1 - value) } ?? value
     }
 }
-
-/// A map's grid: the size of a square and where a column line and a row line lie, in the image's pixels from its
-/// top-left corner.
-public struct MapGrid: Equatable, Sendable {
-    public var spacing: CGFloat
-    public var origin: CGPoint
-
-    public init(spacing: CGFloat, origin: CGPoint) {
-        self.spacing = spacing
-        self.origin = origin
-    }
-}

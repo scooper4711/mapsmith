@@ -1,6 +1,20 @@
 import CoreGraphics
 import MapsmithCore
 
+/// Where the print scale (map pixels per inch) came from.
+enum ScaleSource: Equatable {
+    case detected(CGFloat)
+    case fallback(CGFloat, description: String, reason: String)
+    case unavailable(reason: String)
+
+    var pixelsPerInch: CGFloat? {
+        switch self {
+        case .detected(let value), .fallback(let value, _, _): return value
+        case .unavailable: return nil
+        }
+    }
+}
+
 /// A selected map loaded at full resolution, with a preview image and its print scale.
 struct MapAnalysis: @unchecked Sendable {
     static let previewSize = 1600

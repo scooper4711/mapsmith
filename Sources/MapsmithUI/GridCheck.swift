@@ -28,51 +28,33 @@ struct GridCheckToggle: View {
     }
 }
 
-/// Where the check's squares fall on a map, in the units of the size it is shown at.
-struct GridCheckLayout: Equatable {
-    var square: CGFloat
-    var origin: CGPoint
-
-    /// The squares of `plan`'s scale in the pixels of `image`, lined up with the grid drawn in it.
-    init(image: CGImage, plan: TilePlan) {
-        square = plan.pixelsPerInch * CGFloat(image.width) / plan.mapSize.width
-        origin = (try? GridDetector.origin(in: image, spacing: square)) ?? .zero
-    }
-
-    /// The same squares on a map shown `factor` times as large.
-    func scaled(by factor: CGFloat) -> GridCheckLayout {
-        var scaled = self
-        scaled.square *= factor
-        scaled.origin = CGPoint(x: origin.x * factor, y: origin.y * factor)
-        return scaled
-    }
-}
-
 /// Bright red squares over the map, so the scale can be checked against the map's own grid by eye.
 struct GridCheckOverlay: View {
     /// Squares smaller than this many points would only paint the map red.
     static let smallestSquare: CGFloat = 3
 
-    let layout: GridCheckLayout
+    let grid: MapGrid
+    let size: CGSize
+    let shownPart: ShownPart
 
     var body: some View {
-        Canvas { context, size in
-            guard layout.square >= Self.smallestSquare else { return }
-            context.stroke(gridPath(in: size), with: .color(.red), lineWidth: 1.5)
+        VisibleCanvas(size: size, shownPart: shownPart) { context, visible in
+            guard grid.spacing >= Self.smallestSquare else { return }
+            context.stroke(lines(in: visible), with: .color(.red), lineWidth: 1.5)
         }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 
-    private func gridPath(in size: CGSize) -> Path {
+    private func lines(in visible: CGRect) -> Path {
+        // The first line in view, counted from the map's corner, so the lines don't drift while it moves.
+        let first = grid.cropped(to: visible).origin
         var path = Path()
-        for x in stride(from: layout.origin.x, through: size.width, by: layout.square) {
-            path.move(to: CGPoint(x: x, y: 0))
-            path.addLine(to: CGPoint(x: x, y: size.height))
+        for x in stride(from: visible.minX + first.x, through: visible.maxX, by: grid.spacing) {
+            path.move(to: CGPoint(x: x, y: visible.minY))
+            path.addLine(to: CGPoint(x: x, y: visible.maxY))
         }
-        for y in stride(from: layout.origin.y, through: size.height, by: layout.square) {
-            path.move(to: CGPoint(x: 0, y: y))
-            path.addLine(to: CGPoint(x: size.width, y: y))
+        for y in stride(from: visible.minY + first.y, through: visible.maxY, by: grid.spacing) {
+            path.move(to: CGPoint(x: visible.minX, y: y))
+            path.addLine(to: CGPoint(x: visible.maxX, y: y))
         }
         return path
     }

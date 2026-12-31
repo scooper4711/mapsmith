@@ -3,20 +3,6 @@ import Foundation
 import MapsmithCore
 import Observation
 
-/// Where the print scale (map pixels per inch) came from.
-enum ScaleSource: Equatable {
-    case detected(CGFloat)
-    case fallback(CGFloat, description: String, reason: String)
-    case unavailable(reason: String)
-
-    var pixelsPerInch: CGFloat? {
-        switch self {
-        case .detected(let value), .fallback(let value, _, _): return value
-        case .unavailable: return nil
-        }
-    }
-}
-
 /// One window's state: the open file, its maps, the selected map and its tile plan.
 @MainActor @Observable
 final class AppModel {
@@ -38,6 +24,8 @@ final class AppModel {
     var trimAlignment = AppModel.centered
     /// Whether red squares of the scale's size are drawn over the map, to check the scale by eye.
     var showsGridCheck = false
+    /// How large the preview shows the map. Another map or crop starts whole; another scale or paper keeps it.
+    var zoom = MapZoom()
     /// Whether the preview shows the whole map with the crop rectangle to drag, instead of the pages.
     var isCropping = false
     /// The part of the map that is printed; nil prints all of it.
@@ -45,8 +33,8 @@ final class AppModel {
     /// The printed part of the map and of its preview: all of them, or their crop.
     private(set) var printedImage: CGImage?
     private(set) var printedPreview: CGImage?
-    /// The map's grid for the scale it was found for, so a crop snaps to the lines without finding them each time.
-    private var gridForSnapping: (pixelsPerInch: CGFloat, grid: MapGrid)?
+    /// The whole map's grid, for the red squares and for a crop to snap to; found once for each map and scale.
+    let gridFinder = GridFinder()
 
     /// The paper and printer the tiles are planned for (Page Setup on the Mac, the paper picker on the iPad).
     let printSetup = PrintSetup()
@@ -163,7 +151,8 @@ final class AppModel {
         trimAlignment = Self.centered
         isCropping = false
         crop = nil
-        gridForSnapping = nil
+        gridFinder.forget()
+        zoom.showWholeMap()
         showPrintedPart()
     }
 
@@ -197,26 +186,18 @@ final class AppModel {
     /// a scale; nil, or all of the map, prints all of it. The pages are centered again.
     func setCrop(_ rect: CGRect?) {
         let size = mapPixelSize
-        guard loadedMap != nil else { return }
+        guard let map = loadedMap else { return }
         var newCrop = rect.map { MapCrop($0, imageSize: size) }
-        if let unsnapped = newCrop, let grid = snappingGrid() {
+        if let unsnapped = newCrop, let ppi = pixelsPerInch, ppi > 0 {
+            let grid = gridFinder.gridNow(on: map.image, spacing: ppi)
             newCrop = unsnapped.snapped(to: grid, imageSize: size)
         }
         if newCrop?.rect == CGRect(origin: .zero, size: size) { newCrop = nil }
         guard newCrop != crop else { return }
         crop = newCrop
         trimAlignment = Self.centered
+        zoom.showWholeMap()
         showPrintedPart()
-    }
-
-    /// The grid a crop snaps to: lines of the scale's spacing, where the map's own lines are.
-    private func snappingGrid() -> MapGrid? {
-        guard let map = loadedMap, let ppi = pixelsPerInch, ppi > 0 else { return nil }
-        if let cached = gridForSnapping, cached.pixelsPerInch == ppi { return cached.grid }
-        let origin = (try? GridDetector.origin(in: map.image, spacing: ppi)) ?? .zero
-        let grid = MapGrid(spacing: ppi, origin: origin)
-        gridForSnapping = (ppi, grid)
-        return grid
     }
 
     /// Cuts the map and its preview to the crop. Cropping shares the pixels, so this copies nothing.

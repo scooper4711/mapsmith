@@ -28,6 +28,7 @@ public struct MapsmithApp: App {
         }
         .commands {
             PadCommands(clipboard: clipboard)
+            ZoomCommands()
             AboutCommands(info: .mapsmith)
         }
 
@@ -100,6 +101,7 @@ struct PadRootView: View {
                 openFromScrollkeeper: { isShowingScrollkeeper = true },
                 showInkPrices: { isShowingInkPrices = true },
                 showAbout: { isShowingAbout = true }))
+            .focusedSceneValue(\.documentModel, model)
             .focusedSceneValue(\.documentRouter, router)
             .focusedSceneValue(\.documentOpening, DocumentOpening(
                 open: { isChoosingFile = true }, openFromScrollkeeper: { isShowingScrollkeeper = true }))
