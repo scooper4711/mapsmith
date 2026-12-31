@@ -41,6 +41,17 @@ public struct MapScroll: Equatable, Sendable {
                 y: Self.offset(center.y, map: map.height, visible: visible.height))
     }
 
+    /// The visible part of the map with `center` in its middle, in points from the map's own corner.
+    public func visiblePart(centering center: CGPoint) -> CGRect {
+        CGRect(origin: offset(centering: center),
+               size: CGSize(width: min(map.width, visible.width), height: min(map.height, visible.height)))
+    }
+
+    /// Where the spot in the middle goes when the map is turned to fit the paper, or back again.
+    public static func turned(_ center: CGPoint, clockwise: Bool) -> CGPoint {
+        clockwise ? CGPoint(x: 1 - center.y, y: center.x) : CGPoint(x: center.y, y: 1 - center.x)
+    }
+
     private static func center(_ offset: CGFloat, map: CGFloat, visible: CGFloat) -> CGFloat {
         guard map > visible else { return 0.5 }
         return (offset + visible / 2) / map

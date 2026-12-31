@@ -8,7 +8,7 @@ struct TilePreviewView: View {
     /// How far the map has been dragged so far. A gesture state, so a drag the system cancels falls back to the
     /// model's alignment; the model gets the new one only when the drag ends.
     @GestureState private var dragTranslation: CGSize = .zero
-    @State private var zoom = MapZoom()
+    @State private var shownPart = ShownPart()
 
     var body: some View {
         if model.isCropping, model.preview != nil {
@@ -17,7 +17,7 @@ struct TilePreviewView: View {
             VStack(spacing: 12) {
                 pages(of: committed, over: preview)
                 if committed.trimmedSlack != .zero {
-                    Text(zoom.showsWholeMap ? "Drag the map to choose which edge is trimmed."
+                    Text(model.zoom.showsWholeMap ? "Drag the map to choose which edge is trimmed."
                          : "Zoom out to choose which edge is trimmed.")
                         .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
                         // Two lines at most on a small iPhone, so the map keeps its room; Settings say it full size.
@@ -46,16 +46,15 @@ struct TilePreviewView: View {
 
     /// The map with the pages over it, whole or zoomed in.
     private func pages(of committed: TilePlan, over preview: CGImage) -> some View {
-        GeometryReader { proxy in
+        @Bindable var model = model
+        return GeometryReader { proxy in
             let image = orientedPreview(preview, rotated: committed.rotated)
             let whole = fittedSize(CGSize(width: image.width, height: image.height), in: proxy.size)
-            ZoomableMap(zoom: $zoom, wholeSize: whole, visible: proxy.size) { size in
+            ZoomableMap(zoom: $model.zoom, shownPart: shownPart, wholeSize: whole, visible: proxy.size) { size in
                 map(image, of: committed, size: size)
             }
         }
-        // Another map starts whole; another scale or paper keeps the zoom.
-        .onChange(of: model.selectedItemID) { zoom.showWholeMap() }
-        .onChange(of: model.crop) { zoom.showWholeMap() }
+        .onChange(of: committed.rotated) { shownPart.center = MapScroll.turned(shownPart.center, clockwise: $1) }
         .task(id: model.gridKey) { await model.findGrid() }
     }
 
@@ -63,18 +62,21 @@ struct TilePreviewView: View {
     private func map(_ image: CGImage, of committed: TilePlan, size: CGSize) -> some View {
         let scale = size.width / committed.mapSize.width
         let plan = draggedPlan(committed, scale: scale)
-        let canTrim = plan.trimmedSlack != .zero && zoom.showsWholeMap
+        let canTrim = plan.trimmedSlack != .zero && model.zoom.showsWholeMap
         return ZStack(alignment: .topLeading) {
             Image(decorative: image, scale: 1).resizable().frame(width: size.width, height: size.height)
-            TileOverlay(plan: plan, size: size)
+            if !model.zoom.showsWholeMap, let full = model.printedImage {
+                SharpMapPart(image: full, rotated: plan.rotated, size: size, shownPart: shownPart)
+            }
+            TileOverlay(plan: plan, size: size, shownPart: shownPart)
             if model.showsGridCheck, let grid = shownGrid(of: plan) {
-                GridCheckOverlay(grid: grid.scaled(by: scale))
-                    .frame(width: size.width, height: size.height)
+                GridCheckOverlay(grid: grid.scaled(by: scale), size: size, shownPart: shownPart)
             }
         }
         .frame(width: size.width, height: size.height)
         .offset(TrimDrag.shift(of: plan, scale: scale))
-        .shadow(radius: 4)
+        // The shadow of a zoomed map is out of sight, and as large as the map to draw.
+        .shadow(radius: model.zoom.showsWholeMap ? 4 : 0)
         .contentShape(Rectangle())
         .gesture(trimDrag(plan: plan, scale: scale), isEnabled: canTrim)
         .modifier(GrabPointer(isEnabled: canTrim))
@@ -129,48 +131,5 @@ private struct GrabPointer: ViewModifier {
         #else
         content
         #endif
-    }
-}
-
-/// Outlines and numbers each printer page over the map; shades trimmed edges.
-struct TileOverlay: View {
-    let plan: TilePlan
-    let size: CGSize
-
-    var body: some View {
-        let scale = size.width / plan.mapSize.width
-        ZStack(alignment: .topLeading) {
-            Rectangle().fill(.black.opacity(0.35))
-                .mask {
-                    Rectangle().overlay(alignment: .topLeading) {
-                        // Top-leading, so each page's hole starts at its own corner: the overlay's implicit stack
-                        // would center smaller edge pages inside the largest one and shade along the cut lines.
-                        ZStack(alignment: .topLeading) {
-                            ForEach(plan.tiles.indices, id: \.self) { index in
-                                Rectangle().frame(width: plan.tiles[index].width * scale,
-                                                  height: plan.tiles[index].height * scale)
-                                    .offset(x: plan.tiles[index].minX * scale, y: plan.tiles[index].minY * scale)
-                                    .blendMode(.destinationOut)
-                            }
-                        }
-                    }
-                    .compositingGroup()
-                }
-            ForEach(plan.tiles.indices, id: \.self) { index in
-                let tile = plan.tiles[index]
-                Rectangle()
-                    .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 2, dash: [8, 4]))
-                    .overlay {
-                        Text("\(index + 1)")
-                            .font(.title2.bold())
-                            .padding(6)
-                            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 6))
-                    }
-                    .frame(width: tile.width * scale, height: tile.height * scale)
-                    .offset(x: tile.minX * scale, y: tile.minY * scale)
-            }
-        }
-        .frame(width: size.width, height: size.height, alignment: .topLeading)
-        .allowsHitTesting(false)
     }
 }

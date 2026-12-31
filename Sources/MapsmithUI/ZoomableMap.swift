@@ -5,14 +5,13 @@ import SwiftUI
 /// whole map doesn't scroll, so a drag on it is free to choose the trimmed edge.
 struct ZoomableMap<Map: View>: View {
     @Binding var zoom: MapZoom
+    let shownPart: ShownPart
     /// The whole map's size on the screen.
     let wholeSize: CGSize
     let visible: CGSize
     @ViewBuilder let map: (CGSize) -> Map
 
     @State private var position = ScrollPosition()
-    /// The spot of the map in the middle, which stays there when the map or the window changes its size.
-    @State private var center = MapScroll.middle
 
     var body: some View {
         ScrollView([.horizontal, .vertical]) {
@@ -21,6 +20,7 @@ struct ZoomableMap<Map: View>: View {
         .scrollPosition($position)
         .scrollDisabled(zoom.showsWholeMap)
         .onScrollGeometryChange(for: ScrollGeometry.self, of: { $0 }, action: follow)
+        .onChange(of: visible, initial: true) { shownPart.visible = visible }
         .overlay(alignment: .bottomTrailing) { ZoomButtons(zoom: $zoom) }
     }
 
@@ -32,9 +32,9 @@ struct ZoomableMap<Map: View>: View {
     private func follow(from old: ScrollGeometry, to new: ScrollGeometry) {
         let scroll = MapScroll(map: shownSize, visible: visible)
         if old.contentSize == new.contentSize, old.containerSize == new.containerSize {
-            center = scroll.center(at: new.contentOffset)
+            shownPart.center = scroll.center(at: new.contentOffset)
         } else {
-            position.scrollTo(point: scroll.offset(centering: center))
+            position.scrollTo(point: scroll.offset(centering: shownPart.center))
         }
     }
 }

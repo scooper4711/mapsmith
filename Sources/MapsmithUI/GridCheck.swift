@@ -34,25 +34,27 @@ struct GridCheckOverlay: View {
     static let smallestSquare: CGFloat = 3
 
     let grid: MapGrid
+    let size: CGSize
+    let shownPart: ShownPart
 
     var body: some View {
-        Canvas { context, size in
+        VisibleCanvas(size: size, shownPart: shownPart) { context, visible in
             guard grid.spacing >= Self.smallestSquare else { return }
-            context.stroke(gridPath(in: size), with: .color(.red), lineWidth: 1.5)
+            context.stroke(lines(in: visible), with: .color(.red), lineWidth: 1.5)
         }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 
-    private func gridPath(in size: CGSize) -> Path {
+    private func lines(in visible: CGRect) -> Path {
+        // The first line in view, counted from the map's corner, so the lines don't drift while it moves.
+        let first = grid.cropped(to: visible).origin
         var path = Path()
-        for x in stride(from: grid.origin.x, through: size.width, by: grid.spacing) {
-            path.move(to: CGPoint(x: x, y: 0))
-            path.addLine(to: CGPoint(x: x, y: size.height))
+        for x in stride(from: visible.minX + first.x, through: visible.maxX, by: grid.spacing) {
+            path.move(to: CGPoint(x: x, y: visible.minY))
+            path.addLine(to: CGPoint(x: x, y: visible.maxY))
         }
-        for y in stride(from: grid.origin.y, through: size.height, by: grid.spacing) {
-            path.move(to: CGPoint(x: 0, y: y))
-            path.addLine(to: CGPoint(x: size.width, y: y))
+        for y in stride(from: visible.minY + first.y, through: visible.maxY, by: grid.spacing) {
+            path.move(to: CGPoint(x: visible.minX, y: y))
+            path.addLine(to: CGPoint(x: visible.maxX, y: y))
         }
         return path
     }

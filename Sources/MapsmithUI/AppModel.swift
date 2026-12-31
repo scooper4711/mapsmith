@@ -24,6 +24,8 @@ final class AppModel {
     var trimAlignment = AppModel.centered
     /// Whether red squares of the scale's size are drawn over the map, to check the scale by eye.
     var showsGridCheck = false
+    /// How large the preview shows the map. Another map or crop starts whole; another scale or paper keeps it.
+    var zoom = MapZoom()
     /// Whether the preview shows the whole map with the crop rectangle to drag, instead of the pages.
     var isCropping = false
     /// The part of the map that is printed; nil prints all of it.
@@ -150,6 +152,7 @@ final class AppModel {
         isCropping = false
         crop = nil
         gridFinder.forget()
+        zoom.showWholeMap()
         showPrintedPart()
     }
 
@@ -193,6 +196,7 @@ final class AppModel {
         guard newCrop != crop else { return }
         crop = newCrop
         trimAlignment = Self.centered
+        zoom.showWholeMap()
         showPrintedPart()
     }
 
