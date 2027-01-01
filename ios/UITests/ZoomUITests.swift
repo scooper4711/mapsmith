@@ -42,7 +42,7 @@ final class ZoomUITests: XCTestCase {
         button("wholeMap").tap()
         settle()
         XCTAssertEqual(pageStep(), whole, accuracy: slack)
-        XCTAssertTrue(app.staticTexts["Drag the map to choose which edge is trimmed."].exists, app.debugDescription)
+        XCTAssertTrue(app.trimHint.exists, app.debugDescription)
     }
 
     /// Also with the largest text and on a device held sideways, where the map has the least room.

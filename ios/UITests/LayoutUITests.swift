@@ -140,12 +140,36 @@ final class LayoutUITests: XCTestCase {
         try skipOnAPhone()
         for (orientation, name) in [(UIDeviceOrientation.landscapeLeft, "landscape"), (.portrait, "portrait")] {
             launch(orientation, arguments: ["-UITestSample"] + UITestLaunch.trimmedEdge)
-            let hint = app.staticTexts["Drag the map to choose which edge is trimmed."]
+            let hint = app.trimHint
             XCTAssertTrue(hint.waitForExistence(timeout: 20), app.debugDescription)
             XCTAssertTrue(hint.isHittable, app.debugDescription)
             XCTAssertTrue(app.descendants(matching: .any)["gridCheck"].isHittable, app.debugDescription)
             keepScreenshot("Trimmed edge and grid check, \(name)")
         }
+    }
+
+    /// What is left off at the edges is said before anything is printed, and 0 prints all of the map.
+    @MainActor
+    func testTheSettingsSayWhatIsLeftOff() throws {
+        try skipOnAPhone()
+        launch(.portrait, arguments: ["-UITestSample"] + UITestLaunch.wideTrimmedEdge)
+        XCTAssertTrue(app.trimHint.waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertTrue(app.trimHint.isHittable, app.debugDescription)
+        let leftOff = app.staticTexts["leftOff"]
+        let strips = app.textFields["Skip strips under (in)"]
+        XCTAssertTrue(strips.waitForExistence(timeout: 10), app.debugDescription)
+        // The inspector builds its rows as they scroll into view.
+        let start = strips.coordinate(withNormalizedOffset: CGVector(dx: -1, dy: 0.5))
+        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -400)))
+        XCTAssertTrue(leftOff.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(leftOff.isHittable, app.debugDescription)
+        keepScreenshot("What is left off")
+        tapNumber(of: strips)
+        strips.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5) + "0")
+        let isGone = NSPredicate(format: "exists == false")
+        wait(for: [expectation(for: isGone, evaluatedWith: leftOff), expectation(for: isGone, evaluatedWith: app.trimHint)],
+             timeout: 10)
+        keepScreenshot("Nothing left off")
     }
 
     /// The red squares stay on the map until they are switched off, and the switch says which it is.

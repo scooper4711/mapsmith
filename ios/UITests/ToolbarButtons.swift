@@ -2,6 +2,11 @@ import XCTest
 
 @MainActor
 extension XCUIApplication {
+    /// The line under the map when an edge is trimmed. It says how much, which depends on the paper.
+    var trimHint: XCUIElement {
+        staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Drag the map to choose which edge loses'")).firstMatch
+    }
+
     /// Taps a button of the toolbar, also when it is under More for lack of room, as some are on an iPhone.
     func tapToolbarButton(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
         let button = buttons[name].firstMatch

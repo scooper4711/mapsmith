@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Skip strips under starts at 1.5 in instead of 1, so many maps need fewer pages, most of all on A4; type 1 to have it as before
+- The settings say how much of the map is left off at its edges and how many pages that saves, and the printed size no longer counts it
 - When a map takes as many pages upright as turned, Mapsmith chooses the way that leaves less of it off
 - When a thin edge strip is skipped, a line under the map says that you can drag it to choose the edge
 - The red squares that check the scale stay on the map until you turn them off: the grid button you had to hold is now a switch, Show Grid, and the iPhone has it too

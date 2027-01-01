@@ -100,8 +100,12 @@ struct SettingsInspector: View {
     private func resultSection(_ plan: TilePlan) -> some View {
         Section("Result") {
             LabeledContent("Pages", value: "\(plan.columns) × \(plan.rows) = \(plan.sheetCount)")
-            LabeledContent("Printed size", value: inches(CGSize(width: plan.mapSize.width / plan.pixelsPerInch,
-                                                                height: plan.mapSize.height / plan.pixelsPerInch)))
+            LabeledContent("Printed size", value: plan.printedInches.inchesText)
+            if let leftOff = LeftOff(of: plan, page: model.page) {
+                Text("\(leftOff.sentence) To print all of it, set Skip strips under to 0.")
+                    .font(.callout)
+                    .accessibilityIdentifier("leftOff")
+            }
             InkCostRow()
             if plan.rotated {
                 Text("Map turned 90° to use fewer pages.").font(.caption).foregroundStyle(.secondary)
@@ -114,8 +118,6 @@ struct SettingsInspector: View {
     private func pixels(_ size: CGSize) -> String {
         "\(Int(size.width)) × \(Int(size.height)) px"
     }
-
-    private func inches(_ size: CGSize) -> String { size.inchesText }
 }
 
 extension CGSize {
