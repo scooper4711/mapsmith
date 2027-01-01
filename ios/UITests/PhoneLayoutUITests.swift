@@ -50,7 +50,7 @@ final class PhoneLayoutUITests: XCTestCase {
 
     /// Only a map with a trimmed edge can be dragged, and says so (#114).
     func testAMapWithATrimmedEdgeSaysItCanBeDragged() {
-        let hint = app.staticTexts["Drag the map to choose which edge is trimmed."]
+        let hint = app.trimHint
         app.launchArguments = ["-UITestSample"]
         app.launch()
         XCTAssertTrue(waitForAMap(), app.debugDescription)
@@ -152,14 +152,27 @@ final class PhoneLayoutUITests: XCTestCase {
         keepScreenshot("iPhone ink prices")
     }
 
+    /// The settings of an iPhone say what is left off at the map's edges too.
+    func testTheSettingsSayWhatIsLeftOff() {
+        app.launchArguments = ["-UITestSample"] + UITestLaunch.wideTrimmedEdge
+        app.launch()
+        XCTAssertTrue(waitForAMap(), app.debugDescription)
+        app.tapToolbarButton("Settings")
+        XCTAssertTrue(app.staticTexts["Paper"].firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+        let leftOff = app.staticTexts["leftOff"]
+        for _ in 0..<12 where !(leftOff.exists && leftOff.isHittable) { scrollDownALittle() }
+        XCTAssertTrue(leftOff.exists && leftOff.isHittable, app.debugDescription)
+        keepScreenshot("iPhone, what is left off")
+    }
+
     /// Not every iPhone puts the toolbar in a navigation bar, and iOS 18 gives the button no identifier.
     private var backButton: XCUIElement {
         app.buttons.matching(NSPredicate(format: "identifier == 'BackButton' OR label == 'Back'")).firstMatch
     }
 
-    /// A short drag, since a swipe can go past a row.
+    /// A short drag, since a swipe can go past a row. It starts beside the fields, which can take a drag for themselves.
     private func scrollDownALittle() {
-        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.06, dy: 0.7))
         start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -120)))
     }
 

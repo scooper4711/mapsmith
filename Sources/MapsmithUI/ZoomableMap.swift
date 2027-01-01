@@ -52,7 +52,8 @@ struct ZoomableMap<Map: View>: View {
 /// can't be scrolled out from under them.
 struct MapFooter: View {
     @Binding var zoom: MapZoom
-    let isTrimmed: Bool
+    /// Nil when the pages hold all of the map.
+    let leftOff: LeftOff?
 
     var body: some View {
         // Side by side where the hint has room for two short lines, so a low screen keeps its map.
@@ -62,7 +63,7 @@ struct MapFooter: View {
                 ZoomButtons(zoom: $zoom)
             }
             VStack(spacing: 12) {
-                if isTrimmed { hint }
+                if leftOff != nil { hint }
                 ZoomButtons(zoom: $zoom)
             }
         }
@@ -70,15 +71,17 @@ struct MapFooter: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
-    /// Takes the room of the longer hint, so the map keeps its size when the words change.
+    /// Takes the room of the longer hint, also when nothing is left off, so the map keeps its size when that changes.
     private var hint: some View {
-        Text(Self.dragHint).hidden()
-            .overlay { Text(zoom.showsWholeMap ? Self.dragHint : "Zoom out to choose which edge is trimmed.") }
+        Text(leftOff?.dragHint ?? "Drag the map to choose which edge loses 1.00 in.").hidden().accessibilityHidden(true)
+            .overlay {
+                // No text at all when nothing is left off: an invisible one is still found by XCTest.
+                if let leftOff {
+                    Text(zoom.showsWholeMap ? leftOff.dragHint : "Zoom out to choose which edge is trimmed.")
+                }
+            }
             .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            .opacity(isTrimmed ? 1 : 0).accessibilityHidden(!isTrimmed)
     }
-
-    private static let dragHint = "Drag the map to choose which edge is trimmed."
 }
 
 /// Visible buttons, since a pinch is easy to miss.

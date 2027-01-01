@@ -77,15 +77,15 @@ struct SettingsInspector: View {
         let size = model.printedPixelSize
         let entered = model.manualPixelsPerInch.map { ScaleEntry.squares(mapSize: size, pixelsPerInch: $0) }
         let detected = model.scaleSource?.pixelsPerInch.map { ScaleEntry.squares(mapSize: size, pixelsPerInch: $0) }
-        // Above the fields, where the keyboard leaves it in view while a count is typed.
-        if model.plan?.rotated == true, !model.isCropping {
-            Text("The map is turned to save pages. Squares across runs from top to bottom here.")
-                .font(.caption).foregroundStyle(.secondary)
-        }
         DeferredNumberField(title: "Squares across", value: entered.map { Double($0.width) },
                             prompt: count(detected?.width)) { model.setScale($0.map(ScaleEntry.squaresAcross)) }
         DeferredNumberField(title: "Squares down", value: entered.map { Double($0.height) },
                             prompt: count(detected?.height)) { model.setScale($0.map(ScaleEntry.squaresDown)) }
+        // Below the fields: above them it pushed Squares across under the iPad's keyboard.
+        if model.plan?.rotated == true, !model.isCropping {
+            Text("The map is turned to fit the pages better. Squares across runs from top to bottom here.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
     }
 
     private func count(_ squares: CGFloat?) -> String {
@@ -100,11 +100,15 @@ struct SettingsInspector: View {
     private func resultSection(_ plan: TilePlan) -> some View {
         Section("Result") {
             LabeledContent("Pages", value: "\(plan.columns) × \(plan.rows) = \(plan.sheetCount)")
-            LabeledContent("Printed size", value: inches(CGSize(width: plan.mapSize.width / plan.pixelsPerInch,
-                                                                height: plan.mapSize.height / plan.pixelsPerInch)))
+            LabeledContent("Printed size", value: plan.printedInches.inchesText)
+            if let leftOff = LeftOff(of: plan, page: model.page) {
+                Text("\(leftOff.sentence) To print all of it, set Skip strips under to 0.")
+                    .font(.callout)
+                    .accessibilityIdentifier("leftOff")
+            }
             InkCostRow()
             if plan.rotated {
-                Text("Map turned 90° to use fewer pages.").font(.caption).foregroundStyle(.secondary)
+                Text("Map turned 90° to fit the pages better.").font(.caption).foregroundStyle(.secondary)
             }
             Text("Print at 100% scale. Trim each page's white border where pages meet.")
                 .font(.caption).foregroundStyle(.secondary)
@@ -114,8 +118,6 @@ struct SettingsInspector: View {
     private func pixels(_ size: CGSize) -> String {
         "\(Int(size.width)) × \(Int(size.height)) px"
     }
-
-    private func inches(_ size: CGSize) -> String { size.inchesText }
 }
 
 extension CGSize {

@@ -83,10 +83,24 @@ import Testing
         #expect(plan.sheetCount == 2)
     }
 
-    @Test func flipMatOnA4UsesNineSheets() throws {
-        let plan = try TestSupport.plan(mapSize: CGSize(width: 7200, height: 9000), pixelsPerInch: 300,
-                                    settings: TileSettings(page: .a4Default))
-        #expect((plan.columns, plan.rows) == (3, 3))
+    /// 24 in of map on two A4 pages lengthwise leave 1.3 in over, which the standard setting skips.
+    @Test func flipMatOnA4UsesEightSheetsByDefault() throws {
+        let flipMat = CGSize(width: 7200, height: 9000)
+        let standard = try TestSupport.plan(mapSize: flipMat, pixelsPerInch: 300,
+                                            settings: TileSettings(page: .a4Default))
+        #expect((standard.columns, standard.rows, standard.rotated) == (4, 2, true))
+        let narrower = try TestSupport.plan(mapSize: flipMat, pixelsPerInch: 300,
+                                            settings: TileSettings(page: .a4Default, minimumSliverInches: 1))
+        #expect((narrower.columns, narrower.rows) == (3, 3))
+    }
+
+    /// 17 × 24 in takes six pages either way. Upright would skip an inch for nothing; turned prints all of it.
+    @Test func trimsLessWhenBothWaysTakeAsManySheets() throws {
+        let plan = try TestSupport.plan(mapSize: CGSize(width: 1700, height: 2400), pixelsPerInch: 100,
+                                        settings: TileSettings(page: TestSupport.letterPage))
+        #expect(plan.sheetCount == 6)
+        #expect(plan.rotated)
+        #expect(plan.trimmedSlack == .zero)
     }
 
     /// 8000 px across at 100 PPI is exactly ten Letter pages (800 px each).

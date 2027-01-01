@@ -19,7 +19,7 @@ final class AppModel {
 
     /// User-entered pixels per inch; overrides detection when set.
     var manualPixelsPerInch: Double?
-    var minimumSliverInches: Double = 1
+    var minimumSliverInches = Double(TileSettings.standardMinimumSliverInches)
     /// Where the pages sit when a thin edge strip is trimmed: dragged in the preview, centered for each new map.
     var trimAlignment = AppModel.centered
     /// Whether red squares of the scale's size are drawn over the map, to check the scale by eye.

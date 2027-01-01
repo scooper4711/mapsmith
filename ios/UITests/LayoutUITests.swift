@@ -118,6 +118,11 @@ final class LayoutUITests: XCTestCase {
         XCTAssertEqual(try number(in: scale), squares * 10, accuracy: 1)
         XCTAssertEqual(try number(in: across), 10)
         keepScreenshot("Ten squares across the crop")
+        // With CI's hardware keyboard it lies below the screen.
+        let keyboard = app.keyboards.firstMatch
+        if keyboard.exists {
+            XCTAssertLessThanOrEqual(app.textFields["Squares down"].frame.maxY, keyboard.frame.minY)
+        }
 
         let typedScale = try number(in: scale)
         let reset = app.buttons["Reset Crop"]
@@ -131,6 +136,11 @@ final class LayoutUITests: XCTestCase {
         wait(for: [isWhole], timeout: 10)
         XCTAssertEqual(try number(in: across), 3000 / typedScale, accuracy: 0.1)
         XCTAssertEqual(try number(in: scale), typedScale)
+        let hideKeyboard = app.buttons["Hide keyboard"].firstMatch
+        if hideKeyboard.exists, hideKeyboard.isHittable { hideKeyboard.tap() }
+        let isTurned = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'The map is turned'")).firstMatch
+        XCTAssertTrue(isTurned.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(isTurned.isHittable, app.debugDescription)
         keepScreenshot("The same scale on the whole map")
     }
 
@@ -140,12 +150,42 @@ final class LayoutUITests: XCTestCase {
         try skipOnAPhone()
         for (orientation, name) in [(UIDeviceOrientation.landscapeLeft, "landscape"), (.portrait, "portrait")] {
             launch(orientation, arguments: ["-UITestSample"] + UITestLaunch.trimmedEdge)
-            let hint = app.staticTexts["Drag the map to choose which edge is trimmed."]
+            let hint = app.trimHint
             XCTAssertTrue(hint.waitForExistence(timeout: 20), app.debugDescription)
             XCTAssertTrue(hint.isHittable, app.debugDescription)
             XCTAssertTrue(app.descendants(matching: .any)["gridCheck"].isHittable, app.debugDescription)
             keepScreenshot("Trimmed edge and grid check, \(name)")
         }
+    }
+
+    /// What is left off at the edges is said before anything is printed, and 0 prints all of the map.
+    @MainActor
+    func testTheSettingsSayWhatIsLeftOff() throws {
+        try skipOnAPhone()
+        launch(.portrait, arguments: ["-UITestSample"] + UITestLaunch.wideTrimmedEdge)
+        XCTAssertTrue(app.trimHint.waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertTrue(app.trimHint.isHittable, app.debugDescription)
+        let leftOff = app.staticTexts["leftOff"]
+        let strips = app.textFields["Skip strips under (in)"]
+        XCTAssertTrue(strips.waitForExistence(timeout: 10), app.debugDescription)
+        // The inspector builds its rows as they scroll into view.
+        let start = strips.coordinate(withNormalizedOffset: CGVector(dx: -1, dy: 0.5))
+        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -400)))
+        XCTAssertTrue(leftOff.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(leftOff.isHittable, app.debugDescription)
+        keepScreenshot("What is left off")
+        tapNumber(of: strips)
+        strips.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5) + "0")
+        let isGone = NSPredicate(format: "exists == false")
+        wait(for: [expectation(for: isGone, evaluatedWith: leftOff), expectation(for: isGone, evaluatedWith: app.trimHint)],
+             timeout: 10)
+        keepScreenshot("Nothing left off")
+        app.buttons["zoomIn"].tap()
+        // With CI's hardware keyboard, the first tap only closes the iPad's number pad.
+        if !app.buttons["zoomOut"].isEnabled { app.buttons["zoomIn"].tap() }
+        XCTAssertTrue(app.buttons["zoomOut"].isEnabled, app.debugDescription)
+        XCTAssertFalse(app.staticTexts["Zoom out to choose which edge is trimmed."].exists, app.debugDescription)
+        keepScreenshot("Nothing left off, zoomed")
     }
 
     /// The red squares stay on the map until they are switched off, and the switch says which it is.
