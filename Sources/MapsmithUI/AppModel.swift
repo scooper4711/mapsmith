@@ -61,13 +61,13 @@ final class AppModel {
     }
 
     /// Sets the scale as the user entered it; nil goes back to the detected scale. An entry that
-    /// gives no usable scale is ignored.
+    /// gives no usable scale is ignored. Squares are counted on the printed part, which is what the user sees (#131).
     func setScale(_ entry: ScaleEntry?) {
         guard let entry else {
             manualPixelsPerInch = nil
             return
         }
-        if let pixels = entry.pixelsPerInch(mapSize: mapPixelSize) { manualPixelsPerInch = pixels }
+        if let pixels = entry.pixelsPerInch(mapSize: printedPixelSize) { manualPixelsPerInch = pixels }
     }
 
     /// The printed part's size in pixels: the crop's, or the whole map's.

@@ -20,6 +20,17 @@ import Testing
         #expect(ScaleEntry.pixelsPerSquare(150).pixelsPerInch(mapSize: .zero) == 150)
     }
 
+    /// A 3000 px wide picture with 20 squares between two borders of 500 px: once the borders are cropped away, 20 is
+    /// the count (#131). The scale stays when the crop is taken back, and the count is the whole picture's again.
+    @Test func countsTheSquaresOfACrop() {
+        let picture = CGSize(width: 3000, height: 2000)
+        let crop = MapCrop(CGRect(x: 500, y: 0, width: 2000, height: 2000), imageSize: picture)
+        let scale = ScaleEntry.squaresAcross(20).pixelsPerInch(mapSize: crop.rect.size)
+        #expect(scale == 100)
+        #expect(ScaleEntry.squares(mapSize: crop.rect.size, pixelsPerInch: 100).width == 20)
+        #expect(ScaleEntry.squares(mapSize: picture, pixelsPerInch: 100).width == 30)
+    }
+
     @Test func countsTheSquaresTheMapSpans() {
         #expect(ScaleEntry.squares(mapSize: mapSize, pixelsPerInch: 150) == CGSize(width: 28, height: 20))
         #expect(ScaleEntry.squares(mapSize: mapSize, pixelsPerInch: 0) == .zero)

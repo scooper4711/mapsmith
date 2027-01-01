@@ -5,7 +5,8 @@
   pixels per inch, nil when that isn't a positive, finite number;
   `squares(mapSize:pixelsPerInch:)` goes the other way for display.
 - `AppModel.setScale(_:)` sets `manualPixelsPerInch` from an entry (nil clears
-  it); `mapPixelSize` is the loaded map's size.
+  it). Counts are of `printedPixelSize`, the crop's size or the whole map's. Only
+  pixels per inch are kept, so a crop changes the count shown and not the scale.
 - `NumberEntry` (MapsmithCore) is a number field's text and the number it stands
   for. A SwiftUI field bound to the number itself could be drawn again with an
   older number while keys arrived (#115), so the text is the field's own. A

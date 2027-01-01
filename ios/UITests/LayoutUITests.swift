@@ -91,20 +91,43 @@ final class LayoutUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Grid detected: 100.0 px per square"].waitForExistence(timeout: 20),
                       app.debugDescription)
         XCTAssertTrue(app.staticTexts["8"].exists, app.debugDescription)
-        app.buttons["Crop"].tap()
-        let corner = app.descendants(matching: .any)["cropHandle-bottomRight"]
-        XCTAssertTrue(corner.waitForExistence(timeout: 5), app.debugDescription)
-        let opposite = app.descendants(matching: .any)["cropHandle-topLeft"]
-        let start = corner.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        let middle = start.withOffset(CGVector(dx: (opposite.frame.midX - corner.frame.midX) / 2,
-                                               dy: (opposite.frame.midY - corner.frame.midY) / 2))
-        start.press(forDuration: 0.2, thenDragTo: middle)
-        keepScreenshot("Crop dragged to the middle")
-        app.buttons["cropDone"].tap()
+        cropToTheMiddle()
         let eighthPage = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: app.staticTexts["8"])
         wait(for: [eighthPage], timeout: 10)
         XCTAssertTrue(app.staticTexts["1"].exists, app.debugDescription)
         keepScreenshot("Pages of the crop")
+    }
+
+    /// After a crop the squares are counted on what is left of the map, and typing a count doesn't move the crop (#131).
+    @MainActor
+    func testSquaresAreCountedOnTheCrop() throws {
+        try skipOnAPhone()
+        showMap(.portrait)
+        let across = app.textFields["Squares across"], scale = app.textFields["Pixels per square"]
+        XCTAssertEqual(across.placeholderValue, "30.0")
+        cropToTheMiddle()
+        let isCounted = expectation(for: NSPredicate(format: "placeholderValue != %@", "30.0"), evaluatedWith: across)
+        wait(for: [isCounted], timeout: 10)
+        let squares = try XCTUnwrap(across.placeholderValue.flatMap(Double.init))
+        XCTAssertEqual(squares, 15, accuracy: 2)
+        tapNumber(of: across)
+        across.typeText("10")
+        let isTyped = expectation(for: NSPredicate(format: "value != placeholderValue"), evaluatedWith: scale)
+        wait(for: [isTyped], timeout: 10)
+        // The sample's squares are 100 px, so ten squares across the crop are this large.
+        XCTAssertEqual(try number(in: scale), squares * 10, accuracy: 1)
+        XCTAssertEqual(try number(in: across), 10)
+        keepScreenshot("Ten squares across the crop")
+
+        let typedScale = try number(in: scale)
+        app.buttons["Crop"].tap()
+        app.buttons["Reset Crop"].tap()
+        app.buttons["cropDone"].tap()
+        let isWhole = expectation(for: NSPredicate(format: "value != %@", "10"), evaluatedWith: across)
+        wait(for: [isWhole], timeout: 10)
+        XCTAssertEqual(try number(in: across), 3000 / typedScale, accuracy: 0.1)
+        XCTAssertEqual(try number(in: scale), typedScale)
+        keepScreenshot("The same scale on the whole map")
     }
 
     /// What can be dragged, and what draws the grid, is said on screen (#114).
@@ -176,6 +199,27 @@ final class LayoutUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Black"].firstMatch.waitForExistence(timeout: 15), app.debugDescription)
         XCTAssertEqual(app.textFields.matching(identifier: "Price").count, 4, app.debugDescription)
         XCTAssertEqual(app.textFields.matching(identifier: "Pages").count, 4, app.debugDescription)
+    }
+
+    /// Drags the crop's bottom right corner to the middle of the map, which leaves about a quarter of it.
+    private func cropToTheMiddle() {
+        app.buttons["Crop"].tap()
+        let corner = app.descendants(matching: .any)["cropHandle-bottomRight"]
+        XCTAssertTrue(corner.waitForExistence(timeout: 5), app.debugDescription)
+        let opposite = app.descendants(matching: .any)["cropHandle-topLeft"]
+        let start = corner.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let middle = start.withOffset(CGVector(dx: (opposite.frame.midX - corner.frame.midX) / 2,
+                                               dy: (opposite.frame.midY - corner.frame.midY) / 2))
+        start.press(forDuration: 0.2, thenDragTo: middle)
+        keepScreenshot("Crop dragged to the middle")
+        app.buttons["cropDone"].tap()
+    }
+
+    /// The number in a field, which the device may write with a comma.
+    @MainActor
+    private func number(in field: XCUIElement) throws -> Double {
+        let text = try XCTUnwrap(field.value as? String)
+        return try XCTUnwrap(Double(text.replacingOccurrences(of: ",", with: ".")), text)
     }
 
     /// Taps behind the number, which stands at the right end of its field.
