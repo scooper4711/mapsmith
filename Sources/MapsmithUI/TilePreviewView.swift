@@ -17,7 +17,7 @@ struct TilePreviewView: View {
         } else if let preview = model.printedPreview, let committed = model.plan {
             VStack(spacing: 12) {
                 pages(of: committed, over: preview)
-                MapFooter(zoom: $model.zoom, leftOff: LeftOff(of: committed, page: model.page))
+                MapFooter(zoom: $model.zoom, leftOff: LeftOff(of: committed, settings: model.tileSettings))
             }
             .padding(24)
         } else if model.isBusy {

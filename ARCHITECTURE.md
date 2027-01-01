@@ -297,7 +297,7 @@ flowchart TB
 | --- | --- | --- |
 | `MapCrop`, `CropHandle` | Core | The printed part in whole pixels, snapped to the grid; what dragging a handle does |
 | `PageGeometry` | Core | The paper and the part of it the printer can print on |
-| `TilePlanner` | Core | The pages, with the map upright or turned, whichever takes fewer; on a tie, the one that leaves less off. It refuses more than ten across or down |
+| `TilePlanner` | Core | The pages, with the map upright or turned, whichever takes fewer; on a tie, the one that leaves less off. It refuses more than ten across or down. `GridAxisCut` is its cut with every seam on a grid line, which no screen uses yet |
 | `LeftOff` | Core | What a plan leaves off the edges and the pages that saves, in words |
 | `TrimDrag` | Core | Moving the map under the pages when a thin edge strip is left out |
 

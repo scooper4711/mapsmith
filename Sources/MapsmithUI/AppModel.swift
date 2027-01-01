@@ -81,9 +81,14 @@ final class AppModel {
     /// The plan with the pages at `trimAlignment`, for the preview while the map is being dragged.
     func plan(trimAlignment: CGPoint) -> TilePlan? {
         guard loadedMap != nil, let ppi = pixelsPerInch, ppi > 0 else { return nil }
-        let settings = TileSettings(page: page, minimumSliverInches: CGFloat(minimumSliverInches),
-                                    trimAlignment: trimAlignment)
+        var settings = tileSettings
+        settings.trimAlignment = trimAlignment
         return TilePlanner.plan(mapSize: printedPixelSize, pixelsPerInch: ppi, settings: settings)
+    }
+
+    /// What every plan of this map is made with: preview, print, export and ink.
+    var tileSettings: TileSettings {
+        TileSettings(page: page, minimumSliverInches: CGFloat(minimumSliverInches), trimAlignment: trimAlignment)
     }
 
     static let centered = CGPoint(x: 0.5, y: 0.5)
