@@ -17,7 +17,8 @@ can override the scale when detection is wrong or fails.
 - R2.1.1 Squares are counted on the part of the map that is printed, so after a
   crop the count is the crop's. A crop doesn't change the scale, and a typed
   count doesn't move the crop (#131). While the map is shown turned to save
-  pages, a line says which way the squares across run.
+  pages, a line below the fields says which way the squares across run: the
+  number being typed stays in full view above the keyboard.
 - R2.2 What is typed is used once typing pauses (0.6 s) or on Return, so typing
   150 doesn't recalculate the pages at 1 and 15 along the way.
 - R2.2.1 What is typed stays in the field until typing ends, however quickly it is

@@ -77,15 +77,15 @@ struct SettingsInspector: View {
         let size = model.printedPixelSize
         let entered = model.manualPixelsPerInch.map { ScaleEntry.squares(mapSize: size, pixelsPerInch: $0) }
         let detected = model.scaleSource?.pixelsPerInch.map { ScaleEntry.squares(mapSize: size, pixelsPerInch: $0) }
-        // Above the fields, where the keyboard leaves it in view while a count is typed.
-        if model.plan?.rotated == true, !model.isCropping {
-            Text("The map is turned to save pages. Squares across runs from top to bottom here.")
-                .font(.caption).foregroundStyle(.secondary)
-        }
         DeferredNumberField(title: "Squares across", value: entered.map { Double($0.width) },
                             prompt: count(detected?.width)) { model.setScale($0.map(ScaleEntry.squaresAcross)) }
         DeferredNumberField(title: "Squares down", value: entered.map { Double($0.height) },
                             prompt: count(detected?.height)) { model.setScale($0.map(ScaleEntry.squaresDown)) }
+        // Below the fields: above them it pushed Squares across under the iPad's keyboard.
+        if model.plan?.rotated == true, !model.isCropping {
+            Text("The map is turned to save pages. Squares across runs from top to bottom here.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
     }
 
     private func count(_ squares: CGFloat?) -> String {

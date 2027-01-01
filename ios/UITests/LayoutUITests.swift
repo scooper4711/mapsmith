@@ -118,6 +118,11 @@ final class LayoutUITests: XCTestCase {
         XCTAssertEqual(try number(in: scale), squares * 10, accuracy: 1)
         XCTAssertEqual(try number(in: across), 10)
         keepScreenshot("Ten squares across the crop")
+        // With CI's hardware keyboard it lies below the screen.
+        let keyboard = app.keyboards.firstMatch
+        if keyboard.exists {
+            XCTAssertLessThanOrEqual(app.textFields["Squares down"].frame.maxY, keyboard.frame.minY)
+        }
 
         let typedScale = try number(in: scale)
         let reset = app.buttons["Reset Crop"]
@@ -131,6 +136,11 @@ final class LayoutUITests: XCTestCase {
         wait(for: [isWhole], timeout: 10)
         XCTAssertEqual(try number(in: across), 3000 / typedScale, accuracy: 0.1)
         XCTAssertEqual(try number(in: scale), typedScale)
+        let hideKeyboard = app.buttons["Hide keyboard"].firstMatch
+        if hideKeyboard.exists, hideKeyboard.isHittable { hideKeyboard.tap() }
+        let isTurned = app.staticTexts["The map is turned to save pages. Squares across runs from top to bottom here."]
+        XCTAssertTrue(isTurned.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(isTurned.isHittable, app.debugDescription)
         keepScreenshot("The same scale on the whole map")
     }
 
