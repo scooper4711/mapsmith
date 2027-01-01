@@ -170,9 +170,9 @@ final class PhoneLayoutUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "identifier == 'BackButton' OR label == 'Back'")).firstMatch
     }
 
-    /// A short drag, since a swipe can go past a row.
+    /// A short drag, since a swipe can go past a row. It starts beside the fields, which can take a drag for themselves.
     private func scrollDownALittle() {
-        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.06, dy: 0.7))
         start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -120)))
     }
 
