@@ -138,7 +138,7 @@ final class LayoutUITests: XCTestCase {
         XCTAssertEqual(try number(in: scale), typedScale)
         let hideKeyboard = app.buttons["Hide keyboard"].firstMatch
         if hideKeyboard.exists, hideKeyboard.isHittable { hideKeyboard.tap() }
-        let isTurned = app.staticTexts["The map is turned to save pages. Squares across runs from top to bottom here."]
+        let isTurned = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'The map is turned'")).firstMatch
         XCTAssertTrue(isTurned.waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(isTurned.isHittable, app.debugDescription)
         keepScreenshot("The same scale on the whole map")

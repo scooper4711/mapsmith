@@ -2,7 +2,7 @@ import CoreGraphics
 
 /// How a map is cut into printer pages.
 public struct TilePlan: Equatable, Sendable {
-    /// Whether the map is turned 90° clockwise before tiling, to use fewer sheets.
+    /// Whether the map is turned 90° clockwise before tiling, to use fewer sheets or leave less off.
     public let rotated: Bool
     public let columns: Int
     public let rows: Int

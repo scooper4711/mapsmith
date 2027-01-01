@@ -83,7 +83,7 @@ struct SettingsInspector: View {
                             prompt: count(detected?.height)) { model.setScale($0.map(ScaleEntry.squaresDown)) }
         // Below the fields: above them it pushed Squares across under the iPad's keyboard.
         if model.plan?.rotated == true, !model.isCropping {
-            Text("The map is turned to save pages. Squares across runs from top to bottom here.")
+            Text("The map is turned to fit the pages better. Squares across runs from top to bottom here.")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }
@@ -108,7 +108,7 @@ struct SettingsInspector: View {
             }
             InkCostRow()
             if plan.rotated {
-                Text("Map turned 90° to use fewer pages.").font(.caption).foregroundStyle(.secondary)
+                Text("Map turned 90° to fit the pages better.").font(.caption).foregroundStyle(.secondary)
             }
             Text("Print at 100% scale. Trim each page's white border where pages meet.")
                 .font(.caption).foregroundStyle(.secondary)

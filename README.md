@@ -44,7 +44,7 @@ into four A4 pages at one inch per square (see [Sample map](#sample-map)).*
   the resolution of the pack's JPGs. Mapsmith never signs in to Paizo itself; Scrollkeeper does the downloading.
 - **Select** a map: its grid is detected and it is split into pages that fit the printable area of the
   current printer and paper (**File › Page Setup…**). Edge strips thinner than 1.5 in are trimmed rather
-  than printed on their own pages, and the map is turned 90° when that uses fewer pages.
+  than printed on their own pages, and the map is turned 90° when that uses fewer pages, or as many and leaves less off.
 - **Print** the pages directly (⌘P), or **Export** them as a PDF (⌘E).
 - **See what the ink costs**: enter what each of your printer's ink cartridges costs and its rated page
   yield in **Mapsmith › Settings…** (⌘,), and the inspector estimates the ink for the whole map and for
