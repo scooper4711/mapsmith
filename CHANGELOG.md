@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Zoom in on the map and move around it, with two fingers, the buttons below the map or the View menu, to check the grid and the page edges up close
 
 ### Changed
+- Skip strips under starts at 1.5 in instead of 1, so many maps need fewer pages, most of all on A4; type 1 to have it as before
+- When a map takes as many pages upright as turned, Mapsmith chooses the way that leaves less of it off
 - When a thin edge strip is skipped, a line under the map says that you can drag it to choose the edge
 - The red squares that check the scale stay on the map until you turn them off: the grid button you had to hold is now a switch, Show Grid, and the iPhone has it too
 - On an iPhone held upright, Print comes right after Open in the toolbar, so it stays in view on every iPhone; what doesn't fit, such as Ink Prices and About, is under More. The file's name no longer takes room there

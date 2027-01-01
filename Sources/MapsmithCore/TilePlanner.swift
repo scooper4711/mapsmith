@@ -18,18 +18,28 @@ public struct TilePlan: Equatable, Sendable {
     public let trimmedSlack: CGSize
 
     public var sheetCount: Int { tiles.count }
+
+    /// How much of the map the trimmed edges take, in square pixels.
+    var trimmedArea: CGFloat {
+        mapSize.width * mapSize.height
+            - (mapSize.width - trimmedSlack.width) * (mapSize.height - trimmedSlack.height)
+    }
 }
 
 /// Settings that shape a tile plan.
 public struct TileSettings: Equatable, Sendable {
     public var page: PageGeometry
+    /// What the app starts with. With it a 24 × 30 in map takes eight A4 pages with narrow margins; at 1 in it took a
+    /// ninth for a strip 1.1 in wide.
+    public static let standardMinimumSliverInches: CGFloat = 1.5
+
     /// Trailing rows/columns holding less than this much map are trimmed, not printed.
     public var minimumSliverInches: CGFloat
     /// Where the pages sit in a trimmed axis's slack, across and down in the (possibly rotated) map:
     /// 0 trims only the far end, 1 only the near end, 0.5 (the default) both ends equally.
     public var trimAlignment: CGPoint
 
-    public init(page: PageGeometry, minimumSliverInches: CGFloat = 0.5,
+    public init(page: PageGeometry, minimumSliverInches: CGFloat = standardMinimumSliverInches,
                 trimAlignment: CGPoint = CGPoint(x: 0.5, y: 0.5)) {
         self.page = page
         self.minimumSliverInches = minimumSliverInches
@@ -46,14 +56,14 @@ public enum TilePlanner {
     /// Plan tiles for a map of `mapSize` pixels printed at `pixelsPerInch`; nil when the scale would need more
     /// than `maximumPagesPerSide` pages across or down, both upright and turned.
     ///
-    /// Tries the map both upright and rotated 90° and keeps whichever needs fewer
-    /// sheets (upright on a tie).
+    /// Tries the map both upright and rotated 90° and keeps whichever needs fewer sheets. On a tie it keeps the one
+    /// that trims less of the map, and upright when they trim the same.
     public static func plan(mapSize: CGSize, pixelsPerInch: CGFloat, settings: TileSettings) -> TilePlan? {
         let upright = plan(mapSize: mapSize, pixelsPerInch: pixelsPerInch, settings: settings, rotated: false)
         let turned = plan(mapSize: mapSize, pixelsPerInch: pixelsPerInch, settings: settings, rotated: true)
         guard let upright else { return turned }
         guard let turned else { return upright }
-        return turned.sheetCount < upright.sheetCount ? turned : upright
+        return (turned.sheetCount, turned.trimmedArea) < (upright.sheetCount, upright.trimmedArea) ? turned : upright
     }
 
     static func plan(mapSize: CGSize, pixelsPerInch: CGFloat, settings: TileSettings, rotated: Bool) -> TilePlan? {
