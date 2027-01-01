@@ -5,7 +5,9 @@ import Foundation
 public struct LeftOff: Equatable, Sendable {
     /// Inches left off the width and the height of the map as it is shown.
     public let inches: CGSize
-    /// At least one: on a tie the planner takes the way up that leaves less off.
+    /// At least one. An axis loses something only where that many pages can't hold all of it, so the same way up takes
+    /// more pages to print everything; and had the other way up held everything on as many, the planner's tie rule
+    /// would have taken it.
     public let savedPages: Int
 
     /// Nil when the plan prints all of the map. `settings` must be those the plan was made with: with another page or

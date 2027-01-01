@@ -16,6 +16,11 @@ struct GridAxisCut {
         let near: CGFloat
         let far: CGFloat
         var loss: CGFloat { near + far }
+
+        /// Leaves off no more at either end, and less at one.
+        func sparesMore(than other: Choice) -> Bool {
+            near <= other.near && far <= other.far && loss < other.loss
+        }
     }
 
     /// The whole squares that fit on a page between two seams.
@@ -43,17 +48,18 @@ struct GridAxisCut {
         return nil
     }
 
-    /// Every line the first seam can lie on, from the near end to the far one.
+    /// The lines the first seam can lie on, from the near end to the far one, without those that only lose more.
     private func choices(pages: Int) -> [Choice] {
         let inner = CGFloat((pages - 2) * squaresPerPage) * spacing
         let start = firstLine - (firstLine / spacing).rounded(.down) * spacing
-        return (0...squaresPerPage + Int(minimumSliver / spacing) + 1).compactMap { index in
+        let all = (0...squaresPerPage + Int(minimumSliver / spacing) + 1).compactMap { index -> Choice? in
             let seam = start + CGFloat(index) * spacing, last = seam + inner
             // A page under a pixel isn't one.
             guard seam >= 1, last <= length - 1 else { return nil }
             let choice = Choice(firstSeam: seam, near: max(0, seam - tile), far: max(0, length - last - tile))
             return choice.loss < max(1, minimumSliver) ? choice : nil
         }
+        return all.filter { choice in !all.contains { $0.sparesMore(than: choice) } }
     }
 
     private func pick(from choices: [Choice], alignment: CGFloat) -> Choice? {

@@ -40,9 +40,19 @@ import Testing
             #expect(tile.width <= paper.width * scale + 1 && tile.height <= paper.height * scale + 1, name)
             #expect(tile.width >= 1 && tile.height >= 1, name)
         }
+        let inches = plan.tiles.map { $0.applying(CGAffineTransform(scaleX: 1 / scale, y: 1 / scale)) }
+        checkEnds(inches.map { $0.minX...$0.maxX }, length: plan.mapSize.width / scale, paper: paper.width, name)
+        checkEnds(inches.map { $0.minY...$0.maxY }, length: plan.mapSize.height / scale, paper: paper.height, name)
         let limit = max(1, settings.minimumSliverInches * scale) + 1
         #expect(plan.trimmedSlack.width < limit && plan.trimmedSlack.height < limit, name)
         if let leftOff = LeftOff(of: plan, settings: settings) { #expect(leftOff.savedPages > 0, name) }
+    }
+
+    /// What is left off at one end can't be had by moving the seams a square: the page at the other end is full.
+    private func checkEnds(_ pages: [ClosedRange<CGFloat>], length: CGFloat, paper: CGFloat, _ name: Comment) {
+        let first = pages[0], last = pages[pages.count - 1], pixel: CGFloat = 0.011
+        if length - last.upperBound > pixel { #expect(first.upperBound - first.lowerBound + 1 > paper - pixel, name) }
+        if first.lowerBound > pixel { #expect(last.upperBound - last.lowerBound + 1 > paper - pixel, name) }
     }
 
     /// Upright and turned, with a border or a crop off the lines, and with maps that aren't whole squares.
@@ -51,13 +61,16 @@ import Testing
         var plans = 0
         for inches in Self.pages { for map in Self.maps { for origin in Self.origins {
             let place = CGPoint(x: origin.x * scale, y: origin.y * scale)
-            let settings = TileSettings(page: page(inches), minimumSliverInches: strip, gridOrigin: place)
             let size = CGSize(width: (map.width * scale).rounded(), height: (map.height * scale).rounded())
-            let plan = try TestSupport.plan(mapSize: size, pixelsPerInch: scale, settings: settings)
-            check(plan, origin: place, settings: settings, "\(map) at \(origin) on \(inches)")
-            plans += 1
+            for drag in [0, 0.5, 1] as [CGFloat] {
+                let settings = TileSettings(page: page(inches), minimumSliverInches: strip,
+                                            trimAlignment: CGPoint(x: drag, y: drag), gridOrigin: place)
+                let plan = try TestSupport.plan(mapSize: size, pixelsPerInch: scale, settings: settings)
+                check(plan, origin: place, settings: settings, "\(map) at \(origin) on \(inches), dragged to \(drag)")
+                plans += 1
+            }
         } } }
-        #expect(plans == 90)
+        #expect(plans == 270)
     }
 
     /// Ten pages of 7 squares of 150.3 px: adding up rounded pages would be 3 px off at the end.
@@ -117,6 +130,13 @@ import Testing
         }
         #expect(Set(plans.map(\.sheetCount)).count == 1 && Set(plans.map(\.rotated)).count == 1)
         #expect(plans[0].tiles[0].minX <= plans[1].tiles[0].minX && plans[1].tiles[0].minX <= plans[2].tiles[0].minX)
+    }
+
+    /// Maud's case: sparing the left edge costs 32 px at the right, not the 132 that one square less would.
+    @Test func aFullDragLeavesOffNoMoreThanItsEdgeNeeds() {
+        let cut = GridAxisCut(length: 1514, tile: 776.8, minimumSliver: 150, spacing: 100, firstLine: 5)
+        #expect(cut.spans(alignment: 0) == [0..<705, 705..<1482])
+        #expect(cut.spans(alignment: 1) == [28..<805, 805..<1514])
     }
 
     @Test func refusesMoreThanTenPages() {
