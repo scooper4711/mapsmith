@@ -180,6 +180,12 @@ final class LayoutUITests: XCTestCase {
         wait(for: [expectation(for: isGone, evaluatedWith: leftOff), expectation(for: isGone, evaluatedWith: app.trimHint)],
              timeout: 10)
         keepScreenshot("Nothing left off")
+        app.buttons["zoomIn"].tap()
+        // With CI's hardware keyboard, the first tap only closes the iPad's number pad.
+        if !app.buttons["zoomOut"].isEnabled { app.buttons["zoomIn"].tap() }
+        XCTAssertTrue(app.buttons["zoomOut"].isEnabled, app.debugDescription)
+        XCTAssertFalse(app.staticTexts["Zoom out to choose which edge is trimmed."].exists, app.debugDescription)
+        keepScreenshot("Nothing left off, zoomed")
     }
 
     /// The red squares stay on the map until they are switched off, and the switch says which it is.
