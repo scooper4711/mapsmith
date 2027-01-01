@@ -61,6 +61,8 @@ flowchart TB
     Mapsmith --> MapsmithUI
     MapsmithCoreTests --> MapsmithCore
     MapsmithCoreTests --> TablesideShared
+    MapsmithWindowTests --> MapsmithUI
+    MapsmithWindowTests --> MapsmithCore
 ```
 
 These lines are the output of this command, run in the root of the repository:
@@ -157,7 +159,7 @@ flowchart LR
 | `AppModel` | UI | The state of the window, and asking the other subsystems for their work |
 | `DocumentWindow`, `PadRootView` | UI | The window around `ContentView`: one for each file on the Mac, one that shows the newest file on the iPad |
 | `TilePreviewView`, `CropView` | UI | Drawing the map with its pages or its crop, and following a drag |
-| `ZoomableMap`, `SharpMapPart`, `MapZoom`, `NewestCut`, `CutQueue` | UI, Core | Zooming, scrolling, sharp visible part |
+| `ZoomableMap`, `ShownMap`, `SharpMapPart`, `MapZoom`, `MapMiddle`, `NewestCut`, `CutQueue` | UI, Core | Zooming, scrolling, sharp visible part |
 | `SettingsInspector`, `PrinterSection`, `InkCostRow` | UI | The settings and results beside the map |
 | `GridCheckToggle`, `GridCheckOverlay` | UI | Red squares over the map, to check the scale by eye |
 | `NumberField`, `DeferredNumberField` | UI | The number fields, around the core's `NumberEntry` |
@@ -444,7 +446,8 @@ switches to Scrollkeeper, and the map can be opened once it is in the shared fol
 
 - **`MapsmithCore` imports no SwiftUI, AppKit or UIKit**, and never `MapsmithUI`. So it runs the same on every platform
   and in the unit tests.
-- **Logic goes into `MapsmithCore`.** Only the core has unit tests and a coverage limit; the screens have UI tests.
+- **Logic goes into `MapsmithCore`.** Only the core has unit tests and a coverage limit; the screens have UI tests, and
+  `MapsmithWindowTests` resizes a Mac window that is never shown.
 - **Nothing depends on the entry points.**
 - **One platform's code has a file of its own where it can**, behind `#if os(macOS)` or `#if os(iOS)`.
 - **Pixels count from the top left** in the crop, the grid and the tiles. `PageGeometry` and everything in a PDF count

@@ -46,26 +46,27 @@ struct TilePreviewView: View {
             let image = orientedPreview(preview, rotated: committed.rotated)
             let whole = fittedSize(CGSize(width: image.width, height: image.height), in: proxy.size)
             ZoomableMap(zoom: $model.zoom, shownPart: shownPart, wholeSize: whole, visible: proxy.size) { size in
-                map(image, of: committed, size: size)
+                map(image, of: committed, shown: ShownMap(size: size, visible: proxy.size, shownPart: shownPart))
             }
         }
-        .onChange(of: committed.rotated) { shownPart.center = MapScroll.turned(shownPart.center, clockwise: $1) }
+        .onChange(of: committed.rotated) { shownPart.middle.turned(clockwise: $1) }
         .task(id: model.gridKey) { await model.findGrid() }
     }
 
-    /// The map at `size`; a drag moves the whole map when an edge is trimmed.
-    private func map(_ image: CGImage, of committed: TilePlan, size: CGSize) -> some View {
+    /// The map as large as it is shown; a drag moves the whole map when an edge is trimmed.
+    private func map(_ image: CGImage, of committed: TilePlan, shown: ShownMap) -> some View {
+        let size = shown.size
         let scale = size.width / committed.mapSize.width
         let plan = draggedPlan(committed, scale: scale)
         let canTrim = plan.trimmedSlack != .zero && model.zoom.showsWholeMap
         return ZStack(alignment: .topLeading) {
             Image(decorative: image, scale: 1).resizable().frame(width: size.width, height: size.height)
             if !model.zoom.showsWholeMap, let full = model.printedImage {
-                SharpMapPart(image: full, rotated: plan.rotated, size: size, shownPart: shownPart)
+                SharpMapPart(image: full, rotated: plan.rotated, map: shown)
             }
-            TileOverlay(plan: plan, size: size, shownPart: shownPart)
+            TileOverlay(plan: plan, map: shown)
             if model.showsGridCheck, let grid = shownGrid(of: plan) {
-                GridCheckOverlay(grid: grid.scaled(by: scale), size: size, shownPart: shownPart)
+                GridCheckOverlay(grid: grid.scaled(by: scale), map: shown)
             }
         }
         .frame(width: size.width, height: size.height)

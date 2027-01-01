@@ -16,13 +16,13 @@ struct ZoomableMap<Map: View>: View {
     @GestureState private var pinchedFrom: CGFloat?
 
     var body: some View {
-        ScrollView([.horizontal, .vertical]) {
+        shownPart.layout = MapScroll(map: shownSize, visible: visible)
+        return ScrollView([.horizontal, .vertical]) {
             map(shownSize).frame(minWidth: visible.width, minHeight: visible.height)
         }
         .scrollPosition($position)
         .scrollDisabled(zoom.showsWholeMap)
         .onScrollGeometryChange(for: ScrollGeometry.self, of: { $0 }, action: follow)
-        .onChange(of: visible, initial: true) { shownPart.visible = visible }
         .simultaneousGesture(pinch)
     }
 
@@ -38,13 +38,26 @@ struct ZoomableMap<Map: View>: View {
     }
 
     /// Remembers the middle while the user scrolls, and goes back to it after a change of size.
+    ///
+    /// A window that grew was measured to lay the map out at four heights in one frame (541, 489, 541, 714), and
+    /// `onChange`, `onScrollGeometryChange` and `.task(id:)` all miss the last one. So the map goes back to its middle
+    /// at once, and again after the frame with the newest sizes.
     private func follow(from old: ScrollGeometry, to new: ScrollGeometry) {
-        let scroll = MapScroll(map: shownSize, visible: visible)
         if old.contentSize == new.contentSize, old.containerSize == new.containerSize {
-            shownPart.center = scroll.center(at: new.contentOffset)
-        } else {
-            position.scrollTo(point: scroll.offset(centering: shownPart.center))
+            shownPart.middle.scrolled(to: new.contentOffset, in: shownPart.layout)
+            return
         }
+        let change = shownPart.middle.sizeChanged()
+        showTheMiddle()
+        // Not the view's own task: that one is canceled with the view, and the map would never settle.
+        Task {
+            showTheMiddle()
+            shownPart.middle.frameEnded(after: change)
+        }
+    }
+
+    private func showTheMiddle() {
+        position.scrollTo(point: shownPart.layout.offset(centering: shownPart.middle.center))
     }
 }
 

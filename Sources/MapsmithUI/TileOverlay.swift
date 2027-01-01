@@ -4,12 +4,11 @@ import SwiftUI
 /// Outlines and numbers each printer page over the map; shades trimmed edges.
 struct TileOverlay: View {
     let plan: TilePlan
-    let size: CGSize
-    let shownPart: ShownPart
+    let map: ShownMap
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            VisibleCanvas(size: size, shownPart: shownPart, draw: drawPages)
+            VisibleCanvas(map: map, draw: drawPages)
             ForEach(pages.indices, id: \.self) { index in
                 Text("\(index + 1)")
                     .font(.title2.bold())
@@ -19,13 +18,13 @@ struct TileOverlay: View {
                     .offset(x: pages[index].minX, y: pages[index].minY)
             }
         }
-        .frame(width: size.width, height: size.height, alignment: .topLeading)
+        .frame(width: map.size.width, height: map.size.height, alignment: .topLeading)
         .allowsHitTesting(false)
     }
 
     /// The pages in points.
     private var pages: [CGRect] {
-        let scale = size.width / plan.mapSize.width
+        let scale = map.size.width / plan.mapSize.width
         return plan.tiles.map { $0.applying(CGAffineTransform(scaleX: scale, y: scale)) }
     }
 
