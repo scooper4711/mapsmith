@@ -71,13 +71,13 @@ struct MapFooter: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
-    /// Takes the room of the longer hint, so the map keeps its size when the words change.
+    /// Takes the room of the longer hint, also when nothing is left off, so the map keeps its size when that changes.
     private var hint: some View {
-        let dragHint = leftOff?.dragHint ?? ""
+        let dragHint = leftOff?.dragHint ?? "Drag the map to choose which edge loses 1.00 in."
         return Text(dragHint).hidden()
             .overlay { Text(zoom.showsWholeMap ? dragHint : "Zoom out to choose which edge is trimmed.") }
             .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            .accessibilityHidden(leftOff == nil)
+            .opacity(leftOff == nil ? 0 : 1).accessibilityHidden(leftOff == nil)
     }
 }
 

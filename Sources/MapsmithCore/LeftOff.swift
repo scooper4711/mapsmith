@@ -8,7 +8,8 @@ public struct LeftOff: Equatable, Sendable {
     /// At least one: on a tie the planner takes the way up that leaves less off.
     public let savedPages: Int
 
-    /// Nil when the plan prints all of the map.
+    /// Nil when the plan prints all of the map. `page` must be the page the plan was made for: with another one the
+    /// saved pages are wrong, since a plan doesn't know its page.
     public init?(of plan: TilePlan, page: PageGeometry) {
         guard plan.trimmedSlack != .zero,
               let everything = TilePlanner.plan(mapSize: plan.mapSize, pixelsPerInch: plan.pixelsPerInch,
