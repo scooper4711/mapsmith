@@ -5,15 +5,21 @@ import Foundation
 public struct LeftOff: Equatable, Sendable {
     /// Inches left off the width and the height of the map as it is shown.
     public let inches: CGSize
-    /// At least one: on a tie the planner takes the way up that leaves less off.
+    /// At least one. An axis loses something only where that many pages can't hold all of it, so the same way up takes
+    /// more pages to print everything; and had the other way up held everything on as many, the planner's tie rule
+    /// would have taken it.
     public let savedPages: Int
 
-    /// Nil when the plan prints all of the map. `page` must be the page the plan was made for: with another one the
-    /// saved pages are wrong, since a plan doesn't know its page.
-    public init?(of plan: TilePlan, page: PageGeometry) {
+    /// Nil when the plan prints all of the map. `settings` must be those the plan was made with: with another page or
+    /// grid the saved pages are wrong, since a plan doesn't know them.
+    public init?(of plan: TilePlan, settings: TileSettings) {
+        // The settings' grid lies on the map as it is, not turned.
+        let map = plan.rotated ? CGSize(width: plan.mapSize.height, height: plan.mapSize.width) : plan.mapSize
+        var skippingNothing = settings
+        skippingNothing.minimumSliverInches = 0
         guard plan.trimmedSlack != .zero,
-              let everything = TilePlanner.plan(mapSize: plan.mapSize, pixelsPerInch: plan.pixelsPerInch,
-                                                settings: TileSettings(page: page, minimumSliverInches: 0))
+              let everything = TilePlanner.plan(mapSize: map, pixelsPerInch: plan.pixelsPerInch,
+                                                settings: skippingNothing)
         else { return nil }
         inches = CGSize(width: plan.trimmedSlack.width / plan.pixelsPerInch,
                         height: plan.trimmedSlack.height / plan.pixelsPerInch)

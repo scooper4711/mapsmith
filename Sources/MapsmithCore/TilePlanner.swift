@@ -38,12 +38,16 @@ public struct TileSettings: Equatable, Sendable {
     /// Where the pages sit in a trimmed axis's slack, across and down in the (possibly rotated) map:
     /// 0 trims only the far end, 1 only the near end, 0.5 (the default) both ends equally.
     public var trimAlignment: CGPoint
+    /// Where a column line and a row line lie on the map as it is, not turned, for pages that meet on grid lines; nil
+    /// cuts anywhere. Only the place: a square's size is the map's scale.
+    public var gridOrigin: CGPoint?
 
     public init(page: PageGeometry, minimumSliverInches: CGFloat = standardMinimumSliverInches,
-                trimAlignment: CGPoint = CGPoint(x: 0.5, y: 0.5)) {
+                trimAlignment: CGPoint = CGPoint(x: 0.5, y: 0.5), gridOrigin: CGPoint? = nil) {
         self.page = page
         self.minimumSliverInches = minimumSliverInches
         self.trimAlignment = trimAlignment
+        self.gridOrigin = gridOrigin
     }
 }
 
@@ -59,11 +63,16 @@ public enum TilePlanner {
     /// Tries the map both upright and rotated 90° and keeps whichever needs fewer sheets. On a tie it keeps the one
     /// that trims less of the map, and upright when they trim the same.
     public static func plan(mapSize: CGSize, pixelsPerInch: CGFloat, settings: TileSettings) -> TilePlan? {
-        let upright = plan(mapSize: mapSize, pixelsPerInch: pixelsPerInch, settings: settings, rotated: false)
-        let turned = plan(mapSize: mapSize, pixelsPerInch: pixelsPerInch, settings: settings, rotated: true)
-        guard let upright else { return turned }
-        guard let turned else { return upright }
-        return (turned.sheetCount, turned.trimmedArea) < (upright.sheetCount, upright.trimmedArea) ? turned : upright
+        // Compared with the map in the middle, so that dragging it never turns it.
+        var centered = settings
+        centered.trimAlignment = CGPoint(x: 0.5, y: 0.5)
+        let plans = [false, true].compactMap {
+            plan(mapSize: mapSize, pixelsPerInch: pixelsPerInch, settings: centered, rotated: $0)
+        }
+        // The first of equals: upright.
+        guard let best = plans.min(by: { ($0.sheetCount, $0.trimmedArea) < ($1.sheetCount, $1.trimmedArea) })
+        else { return nil }
+        return plan(mapSize: mapSize, pixelsPerInch: pixelsPerInch, settings: settings, rotated: best.rotated)
     }
 
     static func plan(mapSize: CGSize, pixelsPerInch: CGFloat, settings: TileSettings, rotated: Bool) -> TilePlan? {
@@ -77,16 +86,26 @@ public enum TilePlanner {
               isWithinPageLimit(length: size.height, tile: tileSize.height) else { return nil }
         let across = AxisCut(length: size.width, tile: tileSize.width, minimumSliver: sliver)
         let down = AxisCut(length: size.height, tile: tileSize.height, minimumSliver: sliver)
-        let xSpans = across.spans(alignment: settings.trimAlignment.x)
-        let ySpans = down.spans(alignment: settings.trimAlignment.y)
+        let alignment = settings.trimAlignment
+        var xPages: AxisPages? = across.pages(alignment: alignment.x)
+        var yPages: AxisPages? = down.pages(alignment: alignment.y)
+        if let origin = settings.gridOrigin {
+            let map = MapGrid(spacing: pixelsPerInch, origin: origin)
+            let grid = rotated ? map.rotatedClockwise(height: mapSize.height) : map
+            xPages = across.along(line: grid.origin.x, spacing: grid.spacing).pages(alignment: alignment.x)
+            yPages = down.along(line: grid.origin.y, spacing: grid.spacing).pages(alignment: alignment.y)
+        }
+        guard let xPages, let yPages else { return nil }
+        return TilePlan(rotated: rotated, columns: xPages.spans.count, rows: yPages.spans.count,
+                        pixelsPerInch: pixelsPerInch, mapSize: size, tiles: tiles(xPages.spans, yPages.spans),
+                        trimmedSlack: CGSize(width: xPages.slack, height: yPages.slack))
+    }
 
-        let tiles = ySpans.flatMap { y in
+    private static func tiles(_ xSpans: [Range<CGFloat>], _ ySpans: [Range<CGFloat>]) -> [CGRect] {
+        ySpans.flatMap { y in
             xSpans.map { x in CGRect(x: x.lowerBound, y: y.lowerBound, width: x.upperBound - x.lowerBound,
                                      height: y.upperBound - y.lowerBound) }
         }
-        return TilePlan(rotated: rotated, columns: xSpans.count, rows: ySpans.count,
-                        pixelsPerInch: pixelsPerInch, mapSize: size, tiles: tiles,
-                        trimmedSlack: CGSize(width: across.slack, height: down.slack))
     }
 
     /// Whether `length` fits on `maximumPagesPerSide` tiles. Compared as a ratio, before any page is counted or
@@ -102,6 +121,12 @@ public enum TilePlanner {
     }
 }
 
+/// The pages along one axis, and how much of the map they leave off together.
+struct AxisPages {
+    let spans: [Range<CGFloat>]
+    let slack: CGFloat
+}
+
 /// How one axis of the map is cut into tile-sized spans.
 struct AxisCut {
     let length: CGFloat
@@ -115,6 +140,13 @@ struct AxisCut {
     /// The map left off when the thin remainder is trimmed; zero when it is printed, or under a pixel, where the
     /// pages couldn't move anyway.
     var slack: CGFloat { trimsRemainder && remainder >= 1 ? remainder : 0 }
+
+    func pages(alignment: CGFloat) -> AxisPages { AxisPages(spans: spans(alignment: alignment), slack: slack) }
+
+    /// The same axis, cut on the lines `spacing` apart of which one lies at `line`.
+    func along(line: CGFloat, spacing: CGFloat) -> GridAxisCut {
+        GridAxisCut(length: length, tile: tile, minimumSliver: minimumSliver, spacing: spacing, firstLine: line)
+    }
 
     /// The spans, with a trimmed remainder split between the ends by `alignment` (0 trims only the far end,
     /// 1 only the near end).

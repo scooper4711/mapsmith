@@ -101,7 +101,7 @@ struct SettingsInspector: View {
         Section("Result") {
             LabeledContent("Pages", value: "\(plan.columns) × \(plan.rows) = \(plan.sheetCount)")
             LabeledContent("Printed size", value: plan.printedInches.inchesText)
-            if let leftOff = LeftOff(of: plan, page: model.page) {
+            if let leftOff = LeftOff(of: plan, settings: model.tileSettings) {
                 Text("\(leftOff.sentence) To print all of it, set Skip strips under to 0.")
                     .font(.callout)
                     .accessibilityIdentifier("leftOff")
