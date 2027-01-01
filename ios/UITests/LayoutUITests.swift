@@ -120,8 +120,12 @@ final class LayoutUITests: XCTestCase {
         keepScreenshot("Ten squares across the crop")
 
         let typedScale = try number(in: scale)
+        let reset = app.buttons["Reset Crop"]
         app.buttons["Crop"].tap()
-        app.buttons["Reset Crop"].tap()
+        // With CI's hardware keyboard, the first tap only closes the iPad's number pad.
+        if !reset.waitForExistence(timeout: 5) { app.buttons["Crop"].tap() }
+        XCTAssertTrue(reset.waitForExistence(timeout: 10), app.debugDescription)
+        reset.tap()
         app.buttons["cropDone"].tap()
         let isWhole = expectation(for: NSPredicate(format: "value != %@", "10"), evaluatedWith: across)
         wait(for: [isWhole], timeout: 10)
