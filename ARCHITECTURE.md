@@ -232,13 +232,16 @@ flowchart TB
     loader["MapLoader"]
     detector["GridDetector"]
     gray["GrayImage"]
+    lines["GridLines"]
 
     model --> items
     model --> analysis
     items --> finder
     analysis --> loader
     analysis --> detector
+    analysis --> lines
     detector --> gray
+    lines --> gray
 ```
 
 Which scale is used. An arrow leads to the next question or to the answer.
@@ -266,8 +269,8 @@ flowchart TB
 | `MapItem` | Core | The list of maps in a file |
 | `PDFMapFinder` | Core | The large images on a PDF's pages. A PDF without any gives its whole pages |
 | `MapLoader` | Core | A map's pixels at the resolution of its image, within limits, its thumbnail, and the scale the file states |
-| `GridDetector`, `GrayImage` | Core | The size of a square and where the lines lie, from the strength of the edges |
-| `MapGrid`, `GridFinder` | Core, UI | One grid for the squares and the crop |
+| `GridDetector`, `GrayImage` | Core | The size of a square, from the strength of the edges |
+| `GridLines`, `MapGrid` | Core | Where the lines lie at any scale, without the picture; one grid for the squares, the crop and the pages |
 | `MapAnalysis`, `ScaleSource` | UI | Loading a map, asking for its grid, and falling back to the file's scale |
 | `ScaleEntry`, `NumberEntry` | Core | What a typed scale means, and keeping typed digits while the screen redraws |
 | `DecimalSign`, `RegionalFormat` | Core | A typed decimal counts with a period and with a comma |
@@ -285,14 +288,19 @@ flowchart TB
     setup["PrintSetup"]
     crop["MapCrop"]
     page["PageGeometry"]
+    edges["EdgeSettings"]
+    cut["MapCut"]
     planner["TilePlanner"]
     plan["TilePlan"]
 
     grid --> crop
+    grid --> cut
+    edges --> cut
     handle --> crop
     setup --> page
-    crop --> planner
-    page --> planner
+    crop --> cut
+    page --> cut
+    cut --> planner
     planner --> plan
 ```
 
@@ -300,9 +308,11 @@ flowchart TB
 | --- | --- | --- |
 | `MapCrop`, `CropHandle` | Core | The printed part in whole pixels, snapped to the grid; what dragging a handle does |
 | `PageGeometry` | Core | The paper and the part of it the printer can print on |
-| `TilePlanner` | Core | The pages, with the map upright or turned, whichever takes fewer; on a tie, the one that leaves less off. It refuses more than ten across or down. `GridAxisCut` is its cut with every seam on a grid line, which no screen uses yet |
+| `TilePlanner` | Core | The pages, with the map upright or turned, whichever takes fewer; on a tie, the one that leaves less off. It refuses more than ten across or down. `GridAxisCut` is its cut with every seam on a grid line |
+| `MapCut`, `GridCost` | Core | The plan to use: along the grid, or anywhere when that takes too many pages. What the grid costs in pages, in words |
+| `EdgeSettings` | Core | The two remembered choices: skipping narrow strips and cutting along the grid |
 | `LeftOff` | Core | What a plan leaves off the edges and the pages that saves, in words |
-| `TrimDrag` | Core | Moving the map under the pages when a thin edge strip is left out |
+| `TrimDrag`, `TrimTravel` | Core | Moving the map under the pages when a thin edge strip is left out |
 
 ### Print and export
 
@@ -391,7 +401,7 @@ sequenceDiagram
         Analysis->>Analysis: use the file's own scale, if it has one
     end
     Analysis-->>Model: the map, a preview and the scale
-    Model->>Planner: cut it into pages
+    Model->>Planner: cut it into pages, through MapCut
     Planner-->>Model: the plan
 ```
 
@@ -448,7 +458,8 @@ switches to Scrollkeeper, and the map can be opened once it is in the shared fol
 - **`MapsmithCore` imports no SwiftUI, AppKit or UIKit**, and never `MapsmithUI`. So it runs the same on every platform
   and in the unit tests.
 - **Logic goes into `MapsmithCore`.** Only the core has unit tests and a coverage limit; the screens have UI tests, and
-  `MapsmithWindowTests` resizes a Mac window that is never shown. CI skips those: run them by hand on a Mac.
+  `MapsmithWindowTests` tests `AppModel` and resizes a Mac window that is never shown. CI skips the window: run those by
+  hand on a Mac.
 - **The pages are made from the same pixels as the preview.** `MapLoader` keeps the file's bytes, since the file can
   change while the map is open.
 - **Nothing depends on the entry points.**
@@ -466,6 +477,7 @@ These are agreements. `Package.swift` enforces only that the core can't import `
 | Ink prices, one set for each printer | Settings: `inkSet.` and the printer's name, as JSON | Ink cost | Older versions of Mapsmith |
 | The last page setup, on the Mac | Settings: `pageSetup`, an archived `NSPrintInfo` | Print and export, through the kit's `PageSetupStore` | Older versions |
 | The paper, margin and printer, on the iPad | Settings: `PaperChoice`, `PaperMarginInches`, `InkPrinterName`, `InkPrinterURL` | Print and export | Older versions |
+| Skip strips under, and the grid switch | Settings: `SkipStripsUnderInches`, `CutPagesAlongGrid`, each only once changed | Crop and pages | Nobody |
 | Copies of dropped and pasted maps | Files in `Dropped Maps`, in the caches folder. Mapsmith never deletes them; the system may | Opening files | Nobody |
 | The Open Recent list, on the Mac | The system's list of recent documents | Opening files | The Dock's menu |
 | The list of maps, covers and downloads | Files in the App Group | Scrollkeeper; Mapsmith only reads them | The other apps that use Scrollkeeper's library |
@@ -486,6 +498,5 @@ works there anyway:
   the preview use them. This is why the crop and the export depend on each other.
 - **The two `PrintSetup` types match only by agreement.** No protocol says what both must offer.
 - **The iPad's `PrintSetup` uses `UserDefaults` directly**, while the ink prices go through the kit's `SettingsStorage`.
-- **A crop finds the grid's lines on the main actor**, unless Show Grid already has them.
 - **Two small rules exist twice**: fitting an image into a view (`TilePreviewView`, `CropView`), and preferring PNG
   (`MapDrop`, `ClipboardMap`).

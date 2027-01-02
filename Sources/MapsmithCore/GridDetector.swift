@@ -93,17 +93,6 @@ public enum GridDetector {
         return nil
     }
 
-    /// Where a grid of `spacing` pixels lies in `image`: the distance of a column line from the left edge and of a
-    /// row line from the top, each less than `spacing`.
-    public static func origin(in image: CGImage, spacing: CGFloat) throws -> CGPoint {
-        let scale = min(1, CGFloat(analysisSize) / CGFloat(max(image.width, image.height)))
-        let gray = try GrayImage(image: image, scale: scale)
-        let period = spacing * scale
-        let cap = Attempt.faintGrid.edgeCap
-        return CGPoint(x: phase(of: gray.columnEdgeProfile(cap: cap), period: period) / scale,
-                       y: phase(of: gray.rowEdgeProfile(cap: cap), period: period) / scale)
-    }
-
     /// Grid spacing of `gray` in analysis pixels, read as `attempt` says.
     static func spacing(of gray: GrayImage, attempt: Attempt) throws -> CGFloat {
         let bar = attempt.minimumStrength
@@ -181,7 +170,17 @@ public enum GridDetector {
             bins[min(binCount - 1, Int(position / period * CGFloat(binCount)))] += value
         }
         let busiest = bins.indices.max { bins[$0] < bins[$1] } ?? 0
-        return (CGFloat(busiest) + 0.5) * period / CGFloat(binCount)
+        let middle = (CGFloat(busiest) + 0.5 + middleOfLine(around: busiest, in: bins)) * period / CGFloat(binCount)
+        return middle < 0 ? middle + period : middle.truncatingRemainder(dividingBy: period)
+    }
+
+    /// From the busiest bin to the middle of its line, in bins. A line has two edges, and the busiest bin holds only
+    /// one of them.
+    private static func middleOfLine(around busiest: Int, in bins: [Double]) -> CGFloat {
+        let reach = min(3, (bins.count - 1) / 2)
+        let near = (-reach...reach).map { ($0, bins[(busiest + $0 + bins.count) % bins.count]) }
+        let weight = near.reduce(0) { $0 + $1.1 }
+        return weight > 0 ? near.reduce(0) { $0 + CGFloat($1.0) * $1.1 } / weight : 0
     }
 
     /// Improve precision by locating the farthest clear multiple of the fundamental lag. The fundamental is a whole

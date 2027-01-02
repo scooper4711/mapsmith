@@ -33,3 +33,18 @@ can override the scale when detection is wrong or fails.
 - R2.3 An entry that gives no usable scale (zero, negative, empty squares) is
   ignored. Clearing the field, or Use Detected Scale, goes back to the detected
   scale.
+
+## R3 Cutting along the grid
+- R3.1 Pages meet on the map's grid lines, so no square is cut in two between pages (#132). The Edges section has the
+  switch, Cut pages along the grid, on from the start. The outer pages are as full as the lines allow.
+- R3.2 Where no grid was found the switch is off, can't be turned on and says why, also when a scale is typed: the
+  lines would be a guess. Such a map changes nothing that is stored, so the next map with a grid is cut along it.
+- R3.3 When cutting anywhere takes fewer pages, the settings and a line under the map say how many, and what that
+  leaves off if it is more. Where the settings are behind a button, the line says that the switch is in Settings.
+- R3.4 When cutting along the grid takes more than ten pages across or down, and cutting anywhere doesn't, the map is
+  cut anywhere, and both places say so.
+- R3.5 The preview, the print, the PDF and the ink use the same pages.
+- R3.6 The switch and Skip strips under are remembered for the next map and the next start. A stored value that can't
+  be used counts as the default.
+- R3.7 The line under the map that says an edge can be chosen by dragging comes only where a drag changes something: a
+  seam can have one grid line to lie on, and then nothing moves. The settings say what is left off either way.

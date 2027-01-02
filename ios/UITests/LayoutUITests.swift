@@ -52,7 +52,7 @@ final class LayoutUITests: XCTestCase {
 
     /// With a map open, the empty window's two ways in are under Open in the toolbar (#96).
     func testOpenFromScrollkeeperWithAMapOpen() {
-        launch(.landscapeLeft, arguments: ["-UITestSample"])
+        launch(.landscapeLeft, arguments: UITestLaunch.sample)
         XCTAssertTrue(app.staticTexts["8"].waitForExistence(timeout: 20), app.debugDescription)
         app.buttons["Open"].tap()
         let fromScrollkeeper = app.buttons["Open from Scrollkeeper…"]
@@ -87,7 +87,7 @@ final class LayoutUITests: XCTestCase {
     /// Dragging the crop's corner to the middle of the sample leaves a quarter of it, which fits on fewer pages.
     func testCroppingPrintsFewerPages() throws {
         try skipOnAPhone("Written for the iPad: it reads the settings, which start closed on an iPhone.")
-        launch(.landscapeLeft, arguments: ["-UITestSample"])
+        launch(.landscapeLeft, arguments: UITestLaunch.sample)
         XCTAssertTrue(app.staticTexts["Grid detected: 100.0 px per square"].waitForExistence(timeout: 20),
                       app.debugDescription)
         XCTAssertTrue(app.staticTexts["8"].exists, app.debugDescription)
@@ -121,12 +121,7 @@ final class LayoutUITests: XCTestCase {
         XCTAssertEqual(try number(in: scale), squares * 10, accuracy: 1)
         XCTAssertEqual(try number(in: across), 10)
         keepScreenshot("Ten squares across the crop")
-        // With CI's hardware keyboard it lies below the screen.
-        let keyboard = app.keyboards.firstMatch
-        if keyboard.exists {
-            XCTAssertLessThanOrEqual(app.textFields["Squares down"].frame.maxY, keyboard.frame.minY)
-        }
-
+        if app.keyboardTop != nil { app.expectInViewWhileTyping(across) }
         let typedScale = try number(in: scale)
         let reset = app.buttons["Reset Crop"]
         app.buttons["Crop"].tap()
@@ -154,7 +149,7 @@ final class LayoutUITests: XCTestCase {
     func testTheMapAndTheGridCheckSayWhatToDo() throws {
         try skipOnAPhone()
         for (orientation, name) in [(UIDeviceOrientation.landscapeLeft, "landscape"), (.portrait, "portrait")] {
-            launch(orientation, arguments: ["-UITestSample"] + UITestLaunch.trimmedEdge)
+            launch(orientation, arguments: UITestLaunch.sampleCutAnywhere + UITestLaunch.trimmedEdge)
             let hint = app.trimHint
             XCTAssertTrue(hint.waitForExistence(timeout: 20), app.debugDescription)
             XCTAssertTrue(hint.isHittable, app.debugDescription)
@@ -167,14 +162,15 @@ final class LayoutUITests: XCTestCase {
     @MainActor
     func testTheSettingsSayWhatIsLeftOff() throws {
         try skipOnAPhone()
-        launch(.portrait, arguments: ["-UITestSample"] + UITestLaunch.wideTrimmedEdge)
+        launch(.portrait, arguments: UITestLaunch.sampleCutAnywhere + UITestLaunch.wideTrimmedEdge)
         XCTAssertTrue(app.trimHint.waitForExistence(timeout: 20), app.debugDescription)
         XCTAssertTrue(app.trimHint.isHittable, app.debugDescription)
         let leftOff = app.staticTexts["leftOff"]
         let strips = app.textFields["Skip strips under (in)"]
         XCTAssertTrue(strips.waitForExistence(timeout: 10), app.debugDescription)
-        // The inspector builds its rows as they scroll into view.
-        let start = strips.coordinate(withNormalizedOffset: CGVector(dx: -1, dy: 0.5))
+        // The inspector builds its rows as they scroll into view. Dragged from above the field, which starts at the
+        // screen's lower edge: a drag from there opens the app switcher.
+        let start = app.textFields["Squares across"].coordinate(withNormalizedOffset: CGVector(dx: -1, dy: 0.5))
         start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -400)))
         XCTAssertTrue(leftOff.waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(leftOff.isHittable, app.debugDescription)
@@ -243,7 +239,7 @@ final class LayoutUITests: XCTestCase {
 
     @MainActor
     func testInkPriceFieldsHaveNames() {
-        launch(.portrait, arguments: ["-UITestSample"])
+        launch(.portrait, arguments: UITestLaunch.sample)
         app.tapToolbarButton("Ink Prices")
         XCTAssertTrue(app.staticTexts["Black"].firstMatch.waitForExistence(timeout: 15), app.debugDescription)
         XCTAssertEqual(app.textFields.matching(identifier: "Price").count, 4, app.debugDescription)
@@ -283,7 +279,7 @@ final class LayoutUITests: XCTestCase {
     }
 
     private func showMap(_ orientation: UIDeviceOrientation) {
-        launch(orientation, arguments: ["-UITestSample"])
+        launch(orientation, arguments: UITestLaunch.sample)
         // The sample's 100 px squares are found, and the inspector shows the paper and the page count.
         let detected = app.staticTexts["Grid detected: 100.0 px per square"]
         XCTAssertTrue(detected.waitForExistence(timeout: 20), app.debugDescription)

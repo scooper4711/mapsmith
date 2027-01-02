@@ -27,6 +27,9 @@ let package = Package(
             name: "MapsmithCoreTests",
             dependencies: ["MapsmithCore", .product(name: "TablesideShared", package: "tabletop-kit")]
         ),
-        .testTarget(name: "MapsmithWindowTests", dependencies: ["MapsmithUI", "MapsmithCore"])
+        .testTarget(
+            name: "MapsmithWindowTests",
+            dependencies: ["MapsmithUI", "MapsmithCore", .product(name: "TablesideShared", package: "tabletop-kit")]
+        )
     ]
 )

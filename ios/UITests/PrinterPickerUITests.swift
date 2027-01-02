@@ -9,7 +9,7 @@ final class PrinterPickerUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-UITestSample"]
+        app.launchArguments = UITestLaunch.sample
         app.launch()
         let print = app.buttons["Print"]
         let isReady = NSPredicate(format: "exists == true AND enabled == true")

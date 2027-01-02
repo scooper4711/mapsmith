@@ -6,7 +6,7 @@ struct SettingsInspector: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        @Bindable var model = model
+        @Bindable var edges = model.edges
         Form {
             PrinterSection()
 
@@ -28,8 +28,9 @@ struct SettingsInspector: View {
             }
 
             Section("Edges") {
+                GridCutToggle()
                 LabeledNumberField(title: "Skip strips under (in)") {
-                    NumberField(title: "Skip strips under (in)", value: $model.minimumSliverInches,
+                    NumberField(title: "Skip strips under (in)", value: $edges.skipStripsUnder,
                                 format: .number.precision(.fractionLength(0...2)),
                                 accepts: TileSettings.minimumSliverRange.contains)
                 }
@@ -40,8 +41,8 @@ struct SettingsInspector: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
 
-            if let plan = model.plan {
-                resultSection(plan)
+            if let cut = model.cut {
+                resultSection(cut)
             } else if model.needsTooManyPages {
                 Section("Result") {
                     Label("More than \(TilePlanner.maximumPagesPerSide) pages across or down",
@@ -51,6 +52,10 @@ struct SettingsInspector: View {
             }
         }
         .formStyle(.grouped)
+        #if os(iOS)
+        // The field being typed in is scrolled to the keyboard's edge; this leaves some air below it.
+        .safeAreaPadding(.bottom, 12)
+        #endif
         // Here rather than on the ink row, which is empty until there is an estimate.
         .task(id: model.inkEstimateKey) { await model.estimateInk() }
     }
@@ -99,11 +104,12 @@ struct SettingsInspector: View {
         model.scaleSource?.pixelsPerInch.map { String(format: "%.1f", $0) } ?? "e.g. 300"
     }
 
-    private func resultSection(_ plan: TilePlan) -> some View {
-        Section("Result") {
+    private func resultSection(_ cut: MapCut) -> some View {
+        let plan = cut.plan
+        return Section("Result") {
             LabeledContent("Pages", value: "\(plan.columns) × \(plan.rows) = \(plan.sheetCount)")
             LabeledContent("Printed size", value: plan.printedInches.inchesText)
-            if let leftOff = LeftOff(of: plan, settings: model.tileSettings) {
+            if let leftOff = cut.leftOff {
                 Text("\(leftOff.sentence) To print all of it, set Skip strips under to 0.")
                     .font(.callout)
                     .accessibilityIdentifier("leftOff")

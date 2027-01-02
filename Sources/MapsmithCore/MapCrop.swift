@@ -2,7 +2,7 @@ import CoreGraphics
 
 /// The part of a map that is printed: a rectangle of whole pixels inside the map image.
 ///
-/// Its origin is the image's top-left corner, as in `CGImage.cropping(to:)` and `GridDetector.origin(in:spacing:)`,
+/// Its origin is the image's top-left corner, as in `CGImage.cropping(to:)` and `GridLines.grid(spacing:)`,
 /// so the crop, the grid's lines and the cut image all use one space and nothing is flipped.
 public struct MapCrop: Equatable, Sendable {
     public let rect: CGRect

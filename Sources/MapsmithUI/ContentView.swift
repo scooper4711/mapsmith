@@ -118,7 +118,7 @@ struct ContentView: View {
                 isDropTargeted: isDropTargeted, open: actions.open,
                 openFromScrollkeeper: actions.openFromScrollkeeper)
         } else {
-            TilePreviewView()
+            TilePreviewView(settingsAreBeside: showsInspector && !isCompact)
         }
     }
 

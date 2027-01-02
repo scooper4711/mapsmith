@@ -9,15 +9,18 @@ struct TilePreviewView: View {
     /// model's alignment; the model gets the new one only when the drag ends.
     @GestureState private var dragTranslation: CGSize = .zero
     @State private var shownPart = ShownPart()
+    /// Whether the settings are beside the map; otherwise a button opens them, and a hint has to say so.
+    let settingsAreBeside: Bool
 
     var body: some View {
         @Bindable var model = model
         if model.isCropping, model.preview != nil {
             CropView()
-        } else if let preview = model.printedPreview, let committed = model.plan {
+        } else if let preview = model.printedPreview, let committed = model.cut {
             VStack(spacing: 12) {
                 pages(of: committed, over: preview)
-                MapFooter(zoom: $model.zoom, leftOff: LeftOff(of: committed, settings: model.tileSettings))
+                GridCutHint(cut: committed, settingsAreBeside: settingsAreBeside)
+                MapFooter(zoom: $model.zoom, dragHint: committed.dragHint)
             }
             .padding(24)
         } else if model.isBusy {
@@ -40,25 +43,25 @@ struct TilePreviewView: View {
     }
 
     /// The map with the pages over it, whole or zoomed in.
-    private func pages(of committed: TilePlan, over preview: CGImage) -> some View {
+    private func pages(of committed: MapCut, over preview: CGImage) -> some View {
         @Bindable var model = model
         return GeometryReader { proxy in
-            let image = orientedPreview(preview, rotated: committed.rotated)
+            let image = orientedPreview(preview, rotated: committed.plan.rotated)
             let whole = fittedSize(CGSize(width: image.width, height: image.height), in: proxy.size)
             ZoomableMap(zoom: $model.zoom, shownPart: shownPart, wholeSize: whole, visible: proxy.size) { size in
                 map(image, of: committed, shown: ShownMap(size: size, visible: proxy.size, shownPart: shownPart))
             }
         }
-        .onChange(of: committed.rotated) { shownPart.middle.turned(clockwise: $1) }
-        .task(id: model.gridKey) { await model.findGrid() }
+        .onChange(of: committed.plan.rotated) { shownPart.middle.turned(clockwise: $1) }
     }
 
     /// The map as large as it is shown; a drag moves the whole map when an edge is trimmed.
-    private func map(_ image: CGImage, of committed: TilePlan, shown: ShownMap) -> some View {
+    private func map(_ image: CGImage, of committed: MapCut, shown: ShownMap) -> some View {
         let size = shown.size
-        let scale = size.width / committed.mapSize.width
-        let plan = draggedPlan(committed, scale: scale)
-        let canTrim = plan.trimmedSlack != .zero && model.zoom.showsWholeMap
+        let scale = size.width / committed.plan.mapSize.width
+        let travel = committed.trimTravel
+        let plan = draggedCut(committed, travel: travel, scale: scale).plan
+        let canTrim = committed.dragHint != nil && model.zoom.showsWholeMap
         return ZStack(alignment: .topLeading) {
             Image(decorative: image, scale: 1).resizable().frame(width: size.width, height: size.height)
             if !model.zoom.showsWholeMap, let full = model.printedImage {
@@ -71,30 +74,30 @@ struct TilePreviewView: View {
         }
         .frame(width: size.width, height: size.height)
         // The pages hold still for a trim drag. A zoomed map has none, and its visible part is counted from its corner.
-        .offset(model.zoom.showsWholeMap ? TrimDrag.shift(of: plan, scale: scale) : .zero)
+        .offset(model.zoom.showsWholeMap ? TrimDrag.shift(of: plan, travel: travel, scale: scale) : .zero)
         // The shadow of a zoomed map is out of sight, and as large as the map to draw.
         .shadow(radius: model.zoom.showsWholeMap ? 4 : 0)
         .contentShape(Rectangle())
-        .gesture(trimDrag(plan: plan, scale: scale), isEnabled: canTrim)
+        .gesture(trimDrag(travel: travel, scale: scale), isEnabled: canTrim)
         .modifier(GrabPointer(isEnabled: canTrim))
     }
 
     /// Moves the map under the pages within the trimmed slack, following the pointer.
-    private func trimDrag(plan: TilePlan, scale: CGFloat) -> some Gesture {
+    private func trimDrag(travel: TrimTravel, scale: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 2, coordinateSpace: .global)
             .updating($dragTranslation) { drag, translation, _ in translation = drag.translation }
             .onEnded { drag in
                 model.trimAlignment = TrimDrag.alignment(from: model.trimAlignment, moved: drag.translation,
-                                                         slack: plan.trimmedSlack, scale: scale)
+                                                         travel: travel, scale: scale)
             }
     }
 
-    /// The plan with the pages where the drag in progress puts them; the committed plan when there is none.
-    private func draggedPlan(_ committed: TilePlan, scale: CGFloat) -> TilePlan {
+    /// The cut with the pages where the drag in progress puts them; the committed one when there is none.
+    private func draggedCut(_ committed: MapCut, travel: TrimTravel, scale: CGFloat) -> MapCut {
         guard dragTranslation != .zero else { return committed }
         let alignment = TrimDrag.alignment(from: model.trimAlignment, moved: dragTranslation,
-                                           slack: committed.trimmedSlack, scale: scale)
-        return model.plan(trimAlignment: alignment) ?? committed
+                                           travel: travel, scale: scale)
+        return model.cut(trimAlignment: alignment) ?? committed
     }
 
     private func orientedPreview(_ preview: CGImage, rotated: Bool) -> CGImage {
@@ -107,9 +110,8 @@ struct TilePreviewView: View {
 
     /// The map's grid on the printed part of it, turned with the pages.
     private func shownGrid(of plan: TilePlan) -> MapGrid? {
-        guard let grid = model.gridFinder.grid(spacing: plan.pixelsPerInch) else { return nil }
-        let printed = model.crop.map { grid.cropped(to: $0.rect) } ?? grid
-        return plan.rotated ? printed.rotatedClockwise(height: plan.mapSize.width) : printed
+        guard let grid = model.printedGrid else { return nil }
+        return plan.rotated ? grid.rotatedClockwise(height: plan.mapSize.width) : grid
     }
 
     private func fittedSize(_ size: CGSize, in bounds: CGSize) -> CGSize {
