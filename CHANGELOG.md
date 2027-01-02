@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On an iPhone held upright, Print comes right after Open in the toolbar, so it stays in view on every iPhone; what doesn't fit, such as Ink Prices and About, is under More. The file's name no longer takes room there
 
 ### Fixed
+- When a map's picture file is replaced, changed or deleted while Mapsmith has it open, the pages still hold the map you see. Before, they could hold the new picture at the old scale
 - After a crop, Squares across and Squares down count the part you see, not the whole picture, so a count you type gives the right scale
 - When a map's pages can't be printed, Mapsmith says so instead of doing nothing
 - The numbers you can change, such as Pixels per square and Margin, have a border, so they no longer look like the facts beside them
