@@ -121,8 +121,7 @@ final class LayoutUITests: XCTestCase {
         XCTAssertEqual(try number(in: scale), squares * 10, accuracy: 1)
         XCTAssertEqual(try number(in: across), 10)
         keepScreenshot("Ten squares across the crop")
-        // With CI's hardware keyboard there is none on the screen.
-        if app.keyboards.firstMatch.exists { app.expectInViewWhileTyping(across) }
+        if app.keyboardTop != nil { app.expectInViewWhileTyping(across) }
         let typedScale = try number(in: scale)
         let reset = app.buttons["Reset Crop"]
         app.buttons["Crop"].tap()

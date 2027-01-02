@@ -16,7 +16,7 @@ final class NumberFieldUITests: XCTestCase {
             let field = app.textFields[name]
             XCTAssertTrue(field.waitForExistence(timeout: 30), app.debugDescription)
             field.tap()
-            try XCTSkipUnless(app.keyboards.firstMatch.waitForExistence(timeout: 5), "No keyboard on the screen")
+            try XCTSkipUnless(app.waitForKeyboardOnScreen(), "No keyboard on the screen")
             app.tapKeys(typed)
             XCTAssertEqual(field.value as? String, typed)
             app.expectInViewWhileTyping(field)
@@ -45,11 +45,20 @@ extension XCUIApplication {
         XCTAssertTrue(field.isHittable, debugDescription, file: file, line: line)
     }
 
+    /// Gives the keyboard time to come up.
+    func waitForKeyboardOnScreen() -> Bool {
+        let isShown = NSPredicate { _, _ in self.keyboardTop != nil }
+        let shown = XCTNSPredicateExpectation(predicate: isShown, object: nil)
+        return XCTWaiter().wait(for: [shown], timeout: 5) == .completed
+    }
+
     /// The upper edge of what covers the screen. The iPad's keyboard has a bar above its keys that isn't part of the
     /// keyboard's own frame: on an iPad (A16) the frame starts at 898 points and the bar at 843.
-    private var keyboardTop: CGFloat? {
+    ///
+    /// Nil without a keyboard on the screen. With a hardware keyboard, as on CI, there is one below the screen's edge.
+    var keyboardTop: CGFloat? {
         let keyboard = keyboards.firstMatch, bar = descendants(matching: .any)["SystemInputAssistantView"].firstMatch
-        guard keyboard.exists else { return nil }
+        guard keyboard.exists, keyboard.frame.minY < frame.maxY else { return nil }
         return bar.exists ? min(bar.frame.minY, keyboard.frame.minY) : keyboard.frame.minY
     }
 }
