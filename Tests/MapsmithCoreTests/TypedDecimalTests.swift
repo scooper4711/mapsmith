@@ -49,9 +49,15 @@ struct TypedDecimalTests {
     /// The iPad's keyboard for numbers has letters and signs too (#142), and so has every hardware keyboard. The
     /// format's own reader takes 1 from 1a2.
     @Test("A number with something in it or behind it is refused, not cut off", arguments: regions,
-          ["12a", "a12", "1a2", "1 2", "1 23", "1-2", "12/2", "1:2", "12%", "1e3", "12-", "-", "a", "1..5", "1.5.2"])
+          ["12a", "a12", "1a2", "1 2", "1 23", "1-2", "12/2", "1:2", "12%", "1e3", "12-", "-", "a", "1..5", "1.5.2",
+           "1½", "½", "1²"])
     func notOneNumber(region: String, text: String) {
         #expect(number(text, region) == nil)
+    }
+
+    @Test("A space separates thousands, also where the region writes another sign", arguments: regions)
+    func spacedThousands(region: String) {
+        for space in [" ", "\u{A0}", "\u{202F}"] { #expect(number("1\(space)234", region) == 1234) }
     }
 
     @Test("A price may have its currency beside it, and nothing in it")
@@ -61,6 +67,7 @@ struct TypedDecimalTests {
         #expect(number("12 kr", format) == 12)
         #expect(number("1a2", format) == nil)
         #expect(number("1 2", format) == nil)
+        #expect(number("1½", format) == nil)
     }
 
     @Test("An inch and a half typed as 1.500 is refused in Germany, where it is fifteen hundred")

@@ -42,8 +42,9 @@ final class NumberFieldUITests: XCTestCase {
         margin.tap()
         Thread.sleep(forTimeInterval: 2)
         XCTAssertTrue(app.keyboards.firstMatch.exists, "The keyboard went away\n\(app.debugDescription)")
+        let before = margin.value as? String
         app.tapKeys("1")
-        XCTAssertTrue((margin.value as? String)?.contains("1") == true, "\(String(describing: margin.value))")
+        XCTAssertNotEqual(margin.value as? String, before, "The key didn't reach the next field")
     }
 }
 
