@@ -100,6 +100,8 @@ struct LabeledNumberField<Field: View>: View {
                 .textFieldStyle(.roundedBorder)
                 .multilineTextAlignment(.trailing)
                 .keyboardType(Self.keyboard)
+                // That keyboard would offer words above the keys.
+                .autocorrectionDisabled()
                 .frame(width: 80)
                 .accessibilityLabel(title)
         }
