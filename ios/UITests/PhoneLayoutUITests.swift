@@ -23,7 +23,7 @@ final class PhoneLayoutUITests: XCTestCase {
     }
 
     func testAMapShowsItsPagesWithTheSettingsClosed() {
-        app.launchArguments = ["-UITestSample"]
+        app.launchArguments = UITestLaunch.sample
         app.launch()
 
         let lastPage = app.staticTexts["8"]
@@ -34,7 +34,7 @@ final class PhoneLayoutUITests: XCTestCase {
 
     /// A small iPhone hasn't room for every button, so the first three are the ones a map is printed with (#106).
     func testThePrintButtonStaysInView() {
-        app.launchArguments = ["-UITestSample"]
+        app.launchArguments = UITestLaunch.sample
         app.launch()
         XCTAssertTrue(waitForAMap(), app.debugDescription)
         keepScreenshot("iPhone toolbar")
@@ -51,7 +51,7 @@ final class PhoneLayoutUITests: XCTestCase {
     /// Only a map with a trimmed edge can be dragged, and says so (#114).
     func testAMapWithATrimmedEdgeSaysItCanBeDragged() {
         let hint = app.trimHint
-        app.launchArguments = ["-UITestSample"]
+        app.launchArguments = UITestLaunch.sampleCutAnywhere
         app.launch()
         XCTAssertTrue(waitForAMap(), app.debugDescription)
         XCTAssertFalse(hint.exists, app.debugDescription)
@@ -75,7 +75,7 @@ final class PhoneLayoutUITests: XCTestCase {
 
     /// The settings are a sheet over the map; the grid switched on there is still on the map once they are closed.
     func testTheGridIsSwitchedOnInTheSettings() {
-        app.launchArguments = ["-UITestSample"]
+        app.launchArguments = UITestLaunch.sample
         app.launch()
         XCTAssertTrue(waitForAMap(), app.debugDescription)
         app.tapToolbarButton("Settings")
@@ -135,7 +135,7 @@ final class PhoneLayoutUITests: XCTestCase {
     /// Each cartridge's row keeps its name and "pages" in view instead of squeezing them into a row several
     /// lines tall (TestFlight feedback on build 189: "Too much whitespace").
     func testInkPricesFitsTheScreen() {
-        app.launchArguments = ["-UITestSample"]
+        app.launchArguments = UITestLaunch.sample
         app.launch()
         app.tapToolbarButton("Ink Prices")
 
@@ -154,7 +154,7 @@ final class PhoneLayoutUITests: XCTestCase {
 
     /// The settings of an iPhone say what is left off at the map's edges too.
     func testTheSettingsSayWhatIsLeftOff() {
-        app.launchArguments = ["-UITestSample"] + UITestLaunch.wideTrimmedEdge
+        app.launchArguments = UITestLaunch.sampleCutAnywhere + UITestLaunch.wideTrimmedEdge
         app.launch()
         XCTAssertTrue(waitForAMap(), app.debugDescription)
         app.tapToolbarButton("Settings")

@@ -1,0 +1,49 @@
+import XCTest
+
+/// The field that somebody types in stays in view above the keyboard on the screen. Needs that keyboard, which CI's
+/// simulators don't have, so these run by hand: when the fields of the settings change, and before an upload.
+final class NumberFieldUITests: XCTestCase {
+    @MainActor
+    func testBothSquareFieldsStayInViewWhileTyping() throws {
+        continueAfterFailure = false
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "An iPhone shows the settings by themselves")
+        let app = XCUIApplication()
+        app.launchArguments = UITestLaunch.sample
+        app.launch()
+        let across = app.textFields["Squares across"], down = app.textFields["Squares down"]
+        XCTAssertTrue(across.waitForExistence(timeout: 30), app.debugDescription)
+        across.tap()
+        try XCTSkipUnless(app.keyboards.firstMatch.waitForExistence(timeout: 5), "No keyboard on the screen")
+        across.typeText("25")
+        app.expectInViewWhileTyping(across)
+
+        // Squares down sets the same scale. It is one short drag away, since the keyboard covers it.
+        let start = across.coordinate(withNormalizedOffset: CGVector(dx: -1, dy: 0.5))
+        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -200)))
+        down.tap()
+        down.typeText("15")
+        app.expectInViewWhileTyping(down)
+        let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        (screenshot.name, screenshot.lifetime) = ("Typing in Squares down", .keepAlways)
+        add(screenshot)
+    }
+}
+
+@MainActor
+extension XCUIApplication {
+    /// The field lies above the keyboard with some points to spare, and takes a tap. Checks nothing without a keyboard
+    /// on the screen.
+    func expectInViewWhileTyping(_ field: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        guard let edge = keyboardTop else { return }
+        XCTAssertLessThanOrEqual(field.frame.maxY, edge - 4, "The keyboard covers the field", file: file, line: line)
+        XCTAssertTrue(field.isHittable, debugDescription, file: file, line: line)
+    }
+
+    /// The upper edge of what covers the screen. The iPad's keyboard has a bar above its keys that isn't part of the
+    /// keyboard's own frame: on an iPad (A16) the frame starts at 898 points and the bar at 843.
+    private var keyboardTop: CGFloat? {
+        let keyboard = keyboards.firstMatch, bar = descendants(matching: .any)["SystemInputAssistantView"].firstMatch
+        guard keyboard.exists else { return nil }
+        return bar.exists ? min(bar.frame.minY, keyboard.frame.minY) : keyboard.frame.minY
+    }
+}

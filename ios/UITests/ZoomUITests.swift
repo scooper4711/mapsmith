@@ -11,7 +11,7 @@ final class ZoomUITests: XCTestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         XCUIDevice.shared.orientation = isPad ? .landscapeLeft : .portrait
-        app.launchArguments = ["-UITestSample"] + UITestLaunch.trimmedEdge
+        app.launchArguments = UITestLaunch.sampleCutAnywhere + UITestLaunch.trimmedEdge
         app.launch()
         XCTAssertTrue(app.staticTexts["1"].waitForExistence(timeout: 30), app.debugDescription)
         settle()
@@ -144,7 +144,7 @@ final class ZoomUITests: XCTestCase {
     /// A zoomed map starts at the edge of the screen, wherever its trimmed strip is, and can still be trimmed later.
     func testAMapWithAMovedTrimIsZoomedFromEdgeToEdge() {
         app.terminate()
-        app.launchArguments = ["-UITestSample"] + UITestLaunch.wideTrimmedEdge
+        app.launchArguments = UITestLaunch.sampleCutAnywhere + UITestLaunch.wideTrimmedEdge
         app.launch()
         XCTAssertTrue(app.staticTexts["1"].waitForExistence(timeout: 30), app.debugDescription)
         settle()
