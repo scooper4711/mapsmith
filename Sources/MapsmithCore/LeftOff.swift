@@ -13,14 +13,9 @@ public struct LeftOff: Equatable, Sendable {
     /// Nil when the plan prints all of the map. `settings` must be those the plan was made with: with another page or
     /// grid the saved pages are wrong, since a plan doesn't know them.
     public init?(of plan: TilePlan, settings: TileSettings) {
-        // The settings' grid lies on the map as it is, not turned.
-        let map = plan.rotated ? CGSize(width: plan.mapSize.height, height: plan.mapSize.width) : plan.mapSize
         var skippingNothing = settings
         skippingNothing.minimumSliverInches = 0
-        guard plan.trimmedSlack != .zero,
-              let everything = TilePlanner.plan(mapSize: map, pixelsPerInch: plan.pixelsPerInch,
-                                                settings: skippingNothing)
-        else { return nil }
+        guard plan.trimmedSlack != .zero, let everything = plan.planned(with: skippingNothing) else { return nil }
         inches = CGSize(width: plan.trimmedSlack.width / plan.pixelsPerInch,
                         height: plan.trimmedSlack.height / plan.pixelsPerInch)
         savedPages = everything.sheetCount - plan.sheetCount

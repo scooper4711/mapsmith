@@ -57,7 +57,8 @@ struct TilePreviewView: View {
     private func map(_ image: CGImage, of committed: TilePlan, shown: ShownMap) -> some View {
         let size = shown.size
         let scale = size.width / committed.mapSize.width
-        let plan = draggedPlan(committed, scale: scale)
+        let travel = TrimTravel(of: committed, settings: model.tileSettings)
+        let plan = draggedPlan(committed, travel: travel, scale: scale)
         let canTrim = plan.trimmedSlack != .zero && model.zoom.showsWholeMap
         return ZStack(alignment: .topLeading) {
             Image(decorative: image, scale: 1).resizable().frame(width: size.width, height: size.height)
@@ -71,29 +72,29 @@ struct TilePreviewView: View {
         }
         .frame(width: size.width, height: size.height)
         // The pages hold still for a trim drag. A zoomed map has none, and its visible part is counted from its corner.
-        .offset(model.zoom.showsWholeMap ? TrimDrag.shift(of: plan, scale: scale) : .zero)
+        .offset(model.zoom.showsWholeMap ? TrimDrag.shift(of: plan, travel: travel, scale: scale) : .zero)
         // The shadow of a zoomed map is out of sight, and as large as the map to draw.
         .shadow(radius: model.zoom.showsWholeMap ? 4 : 0)
         .contentShape(Rectangle())
-        .gesture(trimDrag(plan: plan, scale: scale), isEnabled: canTrim)
+        .gesture(trimDrag(travel: travel, scale: scale), isEnabled: canTrim)
         .modifier(GrabPointer(isEnabled: canTrim))
     }
 
     /// Moves the map under the pages within the trimmed slack, following the pointer.
-    private func trimDrag(plan: TilePlan, scale: CGFloat) -> some Gesture {
+    private func trimDrag(travel: TrimTravel, scale: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 2, coordinateSpace: .global)
             .updating($dragTranslation) { drag, translation, _ in translation = drag.translation }
             .onEnded { drag in
                 model.trimAlignment = TrimDrag.alignment(from: model.trimAlignment, moved: drag.translation,
-                                                         slack: plan.trimmedSlack, scale: scale)
+                                                         travel: travel, scale: scale)
             }
     }
 
     /// The plan with the pages where the drag in progress puts them; the committed plan when there is none.
-    private func draggedPlan(_ committed: TilePlan, scale: CGFloat) -> TilePlan {
+    private func draggedPlan(_ committed: TilePlan, travel: TrimTravel, scale: CGFloat) -> TilePlan {
         guard dragTranslation != .zero else { return committed }
         let alignment = TrimDrag.alignment(from: model.trimAlignment, moved: dragTranslation,
-                                           slack: committed.trimmedSlack, scale: scale)
+                                           travel: travel, scale: scale)
         return model.plan(trimAlignment: alignment) ?? committed
     }
 
