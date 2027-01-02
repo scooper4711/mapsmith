@@ -34,11 +34,10 @@ struct GridCheckOverlay: View {
     static let smallestSquare: CGFloat = 3
 
     let grid: MapGrid
-    let size: CGSize
-    let shownPart: ShownPart
+    let map: ShownMap
 
     var body: some View {
-        VisibleCanvas(size: size, shownPart: shownPart) { context, visible in
+        VisibleCanvas(map: map) { context, visible in
             guard grid.spacing >= Self.smallestSquare else { return }
             context.stroke(lines(in: visible), with: .color(.red), lineWidth: 1.5)
         }

@@ -12,8 +12,13 @@ swift test --enable-code-coverage --quiet
 
 BIN_PATH="$(swift build --show-bin-path)"
 PROFILE="$BIN_PATH/codecov/default.profdata"
-# Older SwiftPM names the test bundle after the package, newer SwiftPM after the test target.
-BUNDLE="$(ls -dt "$BIN_PATH"/*Tests.xctest | head -n 1)"
+# Newer SwiftPM names the test bundle after the test target, older SwiftPM after the package. Never another target's:
+# without the core's tests there is nothing to measure.
+for NAME in MapsmithCoreTests MapsmithPackageTests; do
+    BUNDLE="$BIN_PATH/$NAME.xctest"
+    [ ! -d "$BUNDLE" ] || break
+done
+[ -d "$BUNDLE" ] || { echo "No test bundle of MapsmithCore in $BIN_PATH" >&2; exit 1; }
 BINARY="$BUNDLE/Contents/MacOS/$(basename "$BUNDLE" .xctest)"
 
 xcrun llvm-cov export -summary-only -instr-profile "$PROFILE" "$BINARY" > "$BIN_PATH/coverage.json"
