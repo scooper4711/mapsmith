@@ -20,7 +20,7 @@ struct TilePreviewView: View {
             VStack(spacing: 12) {
                 pages(of: committed, over: preview)
                 GridCutHint(cut: committed, settingsAreBeside: settingsAreBeside)
-                MapFooter(zoom: $model.zoom, leftOff: committed.leftOff)
+                MapFooter(zoom: $model.zoom, dragHint: committed.dragHint)
             }
             .padding(24)
         } else if model.isBusy {
@@ -61,7 +61,7 @@ struct TilePreviewView: View {
         let scale = size.width / committed.plan.mapSize.width
         let travel = committed.trimTravel
         let plan = draggedCut(committed, travel: travel, scale: scale).plan
-        let canTrim = plan.trimmedSlack != .zero && model.zoom.showsWholeMap
+        let canTrim = committed.dragHint != nil && model.zoom.showsWholeMap
         return ZStack(alignment: .topLeading) {
             Image(decorative: image, scale: 1).resizable().frame(width: size.width, height: size.height)
             if !model.zoom.showsWholeMap, let full = model.printedImage {

@@ -80,6 +80,31 @@ import Testing
         #expect(MapCut(mapSize: CGSize(width: 20_000, height: 20_000), pixelsPerInch: 100, settings: settings) == nil)
     }
 
+    /// The line under the map names an edge only where a drag changes something. There can be
+    /// one grid line left for a seam to lie on, and then nothing moves.
+    @Test(arguments: [StandardPaper.a4, .letter, .a3], [CGFloat(0), 0.25, 0.5])
+    func promisesADragOnlyWhereThePagesMove(paper: StandardPaper, margin: CGFloat) throws {
+        var still = 0
+        for strip in [CGFloat(0.25), 0.5, 1, 1.5, 3] {
+            for side in stride(from: CGFloat(12), through: 48, by: 0.3) {
+                for line in [CGFloat(0), 35] {
+                    let settings = TileSettings(page: PageGeometry(paper: paper, marginInches: margin),
+                                                minimumSliverInches: strip, gridOrigin: CGPoint(x: line, y: line))
+                    let size = CGSize(width: side * 100, height: side * 125)
+                    guard let cut = MapCut(mapSize: size, pixelsPerInch: 100, settings: settings) else { continue }
+                    let travel = cut.trimTravel.size, slack = cut.plan.trimmedSlack
+                    let moving = [(slack.width, travel.width), (slack.height, travel.height)]
+                        .filter { $0.0 > 0 && $0.1 >= 1 }
+                    if slack != .zero, moving.isEmpty { still += 1 }
+                    let named = moving.map { String(format: "%.2f", max($0.0 / 100, 0.01)) }.joined(separator: " and ")
+                    #expect(cut.dragHint?.contains(" \(named)\u{A0}in.") ?? moving.isEmpty,
+                            "\(strip) in strips, \(side) in, line at \(line): \(cut.dragHint ?? "no line")")
+                }
+            }
+        }
+        #expect(still > 0, "No example where nothing moves")
+    }
+
     /// No map that prints without the grid is refused with it, or loses an edge without a word.
     @Test(arguments: [StandardPaper.a4, .letter, .a3], [CGFloat(0), 0.25])
     func neverRefusesOrKeepsQuiet(paper: StandardPaper, margin: CGFloat) throws {

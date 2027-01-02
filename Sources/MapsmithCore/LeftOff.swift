@@ -4,7 +4,7 @@ import Foundation
 /// What a plan leaves off the map's edges, and the pages that saves, in words for the user.
 public struct LeftOff: Equatable, Sendable {
     /// Inches left off the width and the height of the map as it is shown.
-    public let inches: CGSize
+    public private(set) var inches: CGSize
     /// At least one. An axis loses something only where that many pages can't hold all of it, so the same way up takes
     /// more pages to print everything; and had the other way up held everything on as many, the planner's tie rule
     /// would have taken it.
@@ -30,8 +30,16 @@ public struct LeftOff: Equatable, Sendable {
         return "Leaves off \(strips)\(gain)."
     }
 
+    /// Only what is left off where the pages can move, by at least a pixel; nil when they can't move at all.
+    func whereMoving(_ travel: TrimTravel) -> LeftOff? {
+        var moving = self
+        if travel.size.width < 1 { moving.inches.width = 0 }
+        if travel.size.height < 1 { moving.inches.height = 0 }
+        return moving.inches == .zero ? nil : moving
+    }
+
     /// For the line under the map, which is in view before anybody prints.
-    public var dragHint: String {
+    var dragHint: String {
         "Drag the map to choose which \(amounts.count == 1 ? "edge loses" : "edges lose") "
             + "\(inchesText)."
     }

@@ -66,8 +66,8 @@ struct ZoomableMap<Map: View>: View {
 /// can't be scrolled out from under them.
 struct MapFooter: View {
     @Binding var zoom: MapZoom
-    /// Nil when the pages hold all of the map.
-    let leftOff: LeftOff?
+    /// Nil when there is no edge to choose.
+    let dragHint: String?
 
     var body: some View {
         // Side by side where the hint has room for two short lines, so a low screen keeps its map.
@@ -77,7 +77,7 @@ struct MapFooter: View {
                 ZoomButtons(zoom: $zoom)
             }
             VStack(spacing: 12) {
-                if leftOff != nil { hint }
+                if dragHint != nil { hint }
                 ZoomButtons(zoom: $zoom)
             }
         }
@@ -85,14 +85,14 @@ struct MapFooter: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
-    /// Takes the room of the longer hint, also when nothing is left off, so the map keeps its size when that changes.
+    /// Takes the room of the longer hint, also when there is none, so the map keeps its size when that changes.
     private var hint: some View {
-        Text(leftOff?.dragHint ?? "Drag the map to choose which edge loses 1.00\u{A0}in.")
+        Text(dragHint ?? "Drag the map to choose which edge loses 1.00\u{A0}in.")
             .hidden().accessibilityHidden(true)
             .overlay {
-                // No text at all when nothing is left off: an invisible one is still found by XCTest.
-                if let leftOff {
-                    Text(zoom.showsWholeMap ? leftOff.dragHint : "Zoom out to choose which edge is trimmed.")
+                // No text at all then: an invisible one is still found by XCTest.
+                if let dragHint {
+                    Text(zoom.showsWholeMap ? dragHint : "Zoom out to choose which edge is trimmed.")
                 }
             }
             .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)

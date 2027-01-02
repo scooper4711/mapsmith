@@ -46,3 +46,5 @@ can override the scale when detection is wrong or fails.
 - R3.5 The preview, the print, the PDF and the ink use the same pages.
 - R3.6 The switch and Skip strips under are remembered for the next map and the next start. A stored value that can't
   be used counts as the default.
+- R3.7 The line under the map that says an edge can be chosen by dragging comes only where a drag changes something: a
+  seam can have one grid line to lie on, and then nothing moves. The settings say what is left off either way.

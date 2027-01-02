@@ -32,6 +32,10 @@ public struct MapCut: Equatable, Sendable {
     /// How far a drag can move the pages over the map.
     public var trimTravel: TrimTravel { TrimTravel(of: plan, settings: settings) }
 
+    /// The line under the map: how to choose the edge that is trimmed. Nil when nothing is left off, and when a drag
+    /// would change nothing: a seam can have a single grid line to lie on.
+    public var dragHint: String? { leftOff?.whereMoving(trimTravel)?.dragHint }
+
     /// The pages that cutting anywhere would save; nil when it saves none, or the map is cut that way already.
     public var gridCost: GridCost? {
         guard settings.gridOrigin != nil, let anywhere = plan.planned(with: settings.withoutGrid),
