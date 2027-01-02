@@ -37,7 +37,8 @@ public struct LeftOff: Equatable, Sendable {
     }
 
     /// "1.25 and 1.00 in".
-    var inchesText: String { "\(amounts.joined(separator: " and ")) in" }
+    /// The unit stays on the line of its number.
+    var inchesText: String { "\(amounts.joined(separator: " and "))\u{A0}in" }
 
     private var sides: [String] { (inches.width > 0 ? ["width"] : []) + (inches.height > 0 ? ["height"] : []) }
 

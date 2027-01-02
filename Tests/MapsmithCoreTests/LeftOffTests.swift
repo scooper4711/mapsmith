@@ -15,7 +15,7 @@ import Testing
         let plan = try plan(9.25, 10)
         let leftOff = try #require(LeftOff(of: plan, settings: settings))
         #expect(leftOff.sentence == "Leaves off 1.25 in of the width to save 1 page.")
-        #expect(leftOff.dragHint == "Drag the map to choose which edge loses 1.25 in.")
+        #expect(leftOff.dragHint == "Drag the map to choose which edge loses 1.25\u{A0}in.")
         #expect(plan.printedInches == CGSize(width: 8, height: 10))
     }
 
@@ -24,7 +24,7 @@ import Testing
         let plan = try plan(17.25, 22)
         let leftOff = try #require(LeftOff(of: plan, settings: settings))
         #expect(leftOff.sentence == "Leaves off 1.25 in of the width and 1.00 in of the height to save 2 pages.")
-        #expect(leftOff.dragHint == "Drag the map to choose which edges lose 1.25 and 1.00 in.")
+        #expect(leftOff.dragHint == "Drag the map to choose which edges lose 1.25 and 1.00\u{A0}in.")
         #expect(plan.printedInches == CGSize(width: 16, height: 21))
     }
 

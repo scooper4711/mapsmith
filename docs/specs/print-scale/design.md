@@ -26,3 +26,16 @@
   0.6 s without a change (a `.task(id: text)` that sleeps), or at once on Return
   and when the field loses focus. All three take the model's value whenever that
   changes, so they stay in step.
+- `GridLines` (MapsmithCore) is where a map's edges gather across and down, read
+  once when the map is opened. `grid(spacing:)` places squares of any size on
+  them, in microseconds, so the pages follow a typed scale at once. A line counts
+  at its middle, weighted by the strength of its edges.
+- `MapCut` (MapsmithCore) makes the plan and keeps the settings it was made with.
+  With a grid that needs too many pages those are the settings without it. All
+  that shows or makes pages takes both from there. `GridCost` compares the plan
+  with the one cut anywhere; more is left off when the widest strip is wider,
+  since that is the number the user sees.
+- `EdgeSettings` (MapsmithCore) keeps the switch (`CutPagesAlongGrid`) and the
+  narrowest strip (`SkipStripsUnderInches`) in the app's settings. Each is stored
+  only when changed, so a later default reaches everybody else. Every window
+  reads them when it opens, as it does the page setup.

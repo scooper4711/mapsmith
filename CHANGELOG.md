@@ -8,10 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Pages meet on the map's grid lines, so no square is cut in two where you tape them together. When that takes more pages, Mapsmith says how many; the switch is Cut pages along the grid, under Edges in the settings
 - Zoom in on the map and move around it, with two fingers, the buttons below the map or the View menu, to check the grid and the page edges up close
 
 ### Changed
-- Skip strips under starts at 1.5 in instead of 1, so many maps need fewer pages, most of all on A4; type 1 to have it as before
+- Skip strips under starts at 1.5 in instead of 1, so many maps need fewer pages, most of all on A4; type 1 to have it as before. Mapsmith now remembers the number you type
 - The settings say how much of the map is left off at its edges and how many pages that saves, and the printed size no longer counts it
 - When a map takes as many pages upright as turned, Mapsmith chooses the way that leaves less of it off
 - When a thin edge strip is skipped, a line under the map says that you can drag it to choose the edge

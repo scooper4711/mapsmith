@@ -52,6 +52,10 @@ struct SettingsInspector: View {
             }
         }
         .formStyle(.grouped)
+        #if os(iOS)
+        // The field being typed in is scrolled to the keyboard's edge; this leaves some air below it.
+        .safeAreaPadding(.bottom, 12)
+        #endif
         // Here rather than on the ink row, which is empty until there is an estimate.
         .task(id: model.inkEstimateKey) { await model.estimateInk() }
     }

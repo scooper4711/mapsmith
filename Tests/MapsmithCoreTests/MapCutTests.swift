@@ -24,17 +24,17 @@ import Testing
 
     static let costly = [
         Costly(map: CGSize(width: 27, height: 39), paper: .a4, margin: 0.25, sheets: 16,
-               gain: "to save 1 page. That leaves off 0.16 in."),
+               gain: "to save 1 page. That leaves off 0.16\u{A0}in."),
         Costly(map: CGSize(width: 30, height: 40), paper: .a4, margin: 0.25, sheets: 16,
-               gain: "to save 1 page. That leaves off 1.16 in."),
+               gain: "to save 1 page. That leaves off 1.16\u{A0}in."),
         Costly(map: CGSize(width: 36, height: 48), paper: .a4, margin: 0.25, sheets: 25,
-               gain: "to save 1 page. That leaves off 1.39 in."),
+               gain: "to save 1 page. That leaves off 1.39\u{A0}in."),
         Costly(map: CGSize(width: 24, height: 36), paper: .a4, margin: 0, sheets: 10,
-               gain: "to save 1 page. That leaves off 0.92 in."),
+               gain: "to save 1 page. That leaves off 0.92\u{A0}in."),
         Costly(map: CGSize(width: 36, height: 48), paper: .a4, margin: 0, sheets: 24,
-               gain: "to save 6 pages. That leaves off 0.92 in."),
+               gain: "to save 6 pages. That leaves off 0.92\u{A0}in."),
         Costly(map: CGSize(width: 36, height: 48), paper: .a3, margin: 0, sheets: 12,
-               gain: "to save 3 pages. That leaves off 0.92 in.")
+               gain: "to save 3 pages. That leaves off 0.92\u{A0}in.")
     ]
 
     @Test(arguments: costly)

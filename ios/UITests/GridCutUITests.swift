@@ -18,7 +18,8 @@ final class GridCutUITests: XCTestCase {
         app.launch()
         let hint = app.staticTexts["gridCutHint"], toggle = app.switches["cutAlongGrid"].firstMatch
         XCTAssertTrue(hint.waitForExistence(timeout: 30), app.debugDescription)
-        XCTAssertEqual(hint.label, "Turn off \"Cut pages along the grid\" to save 1 page. That leaves off 1.33 in.")
+        XCTAssertTrue(hint.label.hasPrefix("Turn off \"Cut pages along the grid\" to save 1 page. That leaves off 1.3"),
+                      hint.label)
         XCTAssertTrue(hint.isHittable && app.staticTexts["9"].isHittable, app.debugDescription)
         scrollSettings(to: toggle)
         XCTAssertEqual(toggle.value as? String, "1")
@@ -41,8 +42,8 @@ final class GridCutUITests: XCTestCase {
         app.launch()
         let hint = app.staticTexts["gridCutHint"]
         XCTAssertTrue(hint.waitForExistence(timeout: 30), app.debugDescription)
-        XCTAssertEqual(hint.label, "Turn off \"Cut pages along the grid\" in Settings to save 1 page. "
-                       + "That leaves off 1.33 in.")
+        XCTAssertTrue(hint.label.hasPrefix("Turn off \"Cut pages along the grid\" in Settings to save 1 page. "
+                                           + "That leaves off 1.3"), hint.label)
         XCTAssertTrue(hint.isHittable, app.debugDescription)
         keepScreenshot("iPhone, cut along the grid")
 

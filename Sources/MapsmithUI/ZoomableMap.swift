@@ -87,7 +87,8 @@ struct MapFooter: View {
 
     /// Takes the room of the longer hint, also when nothing is left off, so the map keeps its size when that changes.
     private var hint: some View {
-        Text(leftOff?.dragHint ?? "Drag the map to choose which edge loses 1.00 in.").hidden().accessibilityHidden(true)
+        Text(leftOff?.dragHint ?? "Drag the map to choose which edge loses 1.00\u{A0}in.")
+            .hidden().accessibilityHidden(true)
             .overlay {
                 // No text at all when nothing is left off: an invisible one is still found by XCTest.
                 if let leftOff {
