@@ -37,11 +37,11 @@ final class NumberFieldUITests: XCTestCase {
         let across = app.textFields["Squares across"], margin = app.textFields["Margin (in)"]
         XCTAssertTrue(across.waitForExistence(timeout: 30), app.debugDescription)
         across.tap()
-        try XCTSkipUnless(app.keyboards.firstMatch.waitForExistence(timeout: 5), "No keyboard on the screen")
+        try XCTSkipUnless(app.waitForKeyboardOnScreen(), "No keyboard on the screen")
         app.tapKeys("25")
         margin.tap()
         Thread.sleep(forTimeInterval: 2)
-        XCTAssertTrue(app.keyboards.firstMatch.exists, "The keyboard went away\n\(app.debugDescription)")
+        XCTAssertNotNil(app.keyboardTop, "The keyboard went away\n\(app.debugDescription)")
         let before = margin.value as? String
         app.tapKeys("1")
         XCTAssertNotEqual(margin.value as? String, before, "The key didn't reach the next field")
