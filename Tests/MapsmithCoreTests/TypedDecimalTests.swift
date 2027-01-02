@@ -17,9 +17,9 @@ struct TypedDecimalTests {
         }
     }
 
-    @Test("A sign before exactly three digits stays what it is in the region",
-          arguments: [("en_US", 1.234, 1234), ("de_DE", 1234, 1.234), ("nb_NO", 1234, 1.234), ("fr_FR", 1234, 1.234),
-                      ("de_CH", 1.234, 1234)])
+    @Test("A sign before exactly three digits separates thousands only where the region does it with that sign",
+          arguments: [("en_US", 1.234, 1234), ("de_DE", 1234, 1.234), ("nb_NO", 1.234, 1.234), ("fr_FR", 1.234, 1.234),
+                      ("de_CH", 1.234, 1.234), ("ar_EG", 1.234, 1.234)])
     func thousands(region: String, period: Double, comma: Double) {
         #expect(number("1.234", region) == period)
         #expect(number("1,234", region) == comma)
@@ -46,9 +46,9 @@ struct TypedDecimalTests {
         for text in typed { #expect(number(text, region) == nil, "\(text)") }
     }
 
-    @Test("An inch and a half typed as 1.500 is refused in Norway, where it is fifteen hundred")
+    @Test("An inch and a half typed as 1.500 is refused in Germany, where it is fifteen hundred")
     func noStripOfFifteenHundredInches() {
-        var strips = NumberEntry(1, format: decimals("nb_NO"), accepts: TileSettings.minimumSliverRange.contains)
+        var strips = NumberEntry(1, format: decimals("de_DE"), accepts: TileSettings.minimumSliverRange.contains)
         strips.text = "1.500"
         #expect(strips.takeTyped() == .none)
         strips.finish(over: 1)
@@ -56,6 +56,14 @@ struct TypedDecimalTests {
         strips.text = "1.5"
         #expect(strips.takeTyped() == .use(1.5))
         #expect(!PageGeometry.marginRange.contains(1500))
+    }
+
+    @Test("A scale with three decimals is used, or refused where it reads as thousands",
+          arguments: [("nb_NO", 140.625), ("en_US", 140.625), ("de_DE", nil)] as [(String, Double?)])
+    func scaleWithThreeDecimals(region: String, expected: Double?) {
+        var scale = NumberEntry(nil, format: decimals(region), accepts: TilePlanner.acceptsScale)
+        scale.text = "140.625"
+        #expect(scale.takeTyped() == (expected.map { .use($0) } ?? .none))
     }
 
     @Test("What a price field writes, it reads", arguments: regions + ["da_DK"])

@@ -40,7 +40,7 @@ struct DecimalSign {
             guard typed[signs[0]] != regional, Self.isGrouped(grouped, decimal: regional) else { return nil }
             text = typed
             isPresent = typed[last] == regional
-        } else if typed[last] == regional || !Self.canGroup(typed, at: last) {
+        } else if typed[last] == regional || !Self.canGroup(typed, at: last, locale: locale) {
             text = typed.replacingCharacters(in: last...last, with: String(regional))
             isPresent = true
         } else {
@@ -57,8 +57,10 @@ struct DecimalSign {
         }
     }
 
-    /// Thousands are separated before exactly three digits, and after one to three that don't start with a zero.
-    private static func canGroup(_ text: String, at sign: String.Index) -> Bool {
+    /// Thousands are separated by the region's own sign, which in Norway and France is a space and so neither a period
+    /// nor a comma, before exactly three digits, and after one to three that don't start with a zero.
+    private static func canGroup(_ text: String, at sign: String.Index, locale: Locale) -> Bool {
+        guard locale.groupingSeparator == String(text[sign]) else { return false }
         let before = text[..<sign].filter(\.isNumber)
         let after = text[text.index(after: sign)...].prefix(while: \.isNumber)
         return after.count == 3 && (1...3).contains(before.count) && before.first?.wholeNumberValue != 0

@@ -61,6 +61,10 @@ public enum TilePlanner {
     /// (ten Letter pages are over six feet of map), and a plan of thousands of pages can't be drawn.
     public static let maximumPagesPerSide = 10
 
+    /// Whether a typed scale, in pixels per square or as a count of squares, can be meant. No map has ten thousand of
+    /// either, but 140.625 reads as 140625 where a period separates thousands.
+    public static func acceptsScale(_ number: Double) -> Bool { number > 0 && number < 10_000 }
+
     /// Plan tiles for a map of `mapSize` pixels printed at `pixelsPerInch`; nil when the scale would need more
     /// than `maximumPagesPerSide` pages across or down, both upright and turned.
     ///

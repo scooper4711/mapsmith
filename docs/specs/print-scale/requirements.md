@@ -25,10 +25,10 @@ can override the scale when detection is wrong or fails.
   typed: nothing that is drawn again meanwhile brings an older number back. The
   margin, the narrowest strip and the ink prices and pages do the same (#115).
 - R2.2.2 A decimal counts with a period and with a comma, in every region. Only
-  where the sign can separate thousands, as in 1.234 or 1,234, is it read the
-  region's way. Text that is no number is refused, never cut off at the sign,
+  where it is the region's own thousands separator and can be one, as 1,234 in the
+  US or 1.234 in Germany, does it separate thousands. Text that is no number is refused, never cut off at the sign,
   and a field for whole numbers refuses a decimal. The margin takes 0 to 2 in and
-  the narrowest strip 0 to 100 in, so 1.500 typed where it means fifteen hundred
+  the narrowest strip 0 to 100 in, and the scale less than 10,000, so 1.500 typed where it means fifteen hundred
   is refused.
 - R2.3 An entry that gives no usable scale (zero, negative, empty squares) is
   ignored. Clearing the field, or Use Detected Scale, goes back to the detected

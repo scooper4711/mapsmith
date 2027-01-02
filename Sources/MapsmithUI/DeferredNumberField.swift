@@ -56,7 +56,7 @@ extension NumberField {
     }
 }
 
-/// A field for a number of the scale, which is more than zero. It passes on what is typed only once typing pauses, or
+/// A field for a number of the scale. It passes on what is typed only once typing pauses, or
 /// on Return, so a value such as 150 isn't acted on at 1 and 15 along the way.
 struct DeferredNumberField: View {
     let title: String
@@ -66,7 +66,8 @@ struct DeferredNumberField: View {
     let commit: (Double?) -> Void
 
     var body: some View {
-        let entry = NumberEntry(value, format: .number.precision(.fractionLength(0...2)), accepts: { $0 > 0 })
+        let entry = NumberEntry(value, format: .number.precision(.fractionLength(0...2)),
+                                accepts: TilePlanner.acceptsScale)
         LabeledNumberField(title: title) {
             NumberField(title: title, entry: entry, value: value, prompt: prompt, pause: .milliseconds(600),
                         use: commit)
