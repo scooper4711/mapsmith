@@ -11,9 +11,8 @@ network requests at all.
 - **The maps you open** (PDFs and images) are read on your device to find the grid and cut the map into pages. They
   are never uploaded. Mapsmith saves the tile PDFs you export, where you choose to put them. When you paste a map or
   drag one in from another app, Mapsmith may keep a copy in its cache on your device, so that it can open it.
-- **Your settings** are saved on your device: the ink prices you enter with the name of their printer, your page
-  setup, and your choices for the pages' edges. On the iPad and iPhone the page setup is the paper, the margin and
-  the printer you chose.
+- **Your settings** are saved on your device: the ink prices you enter with the name of their printer, and your page
+  setup. On the iPad and iPhone these are the paper, the margin and the printer you chose.
 - **Recent files** are remembered on a Mac so Open Recent works. Clear Menu forgets them. The iPad and iPhone have no
   such list.
 
