@@ -14,14 +14,14 @@ final class NumberFieldUITests: XCTestCase {
         XCTAssertTrue(across.waitForExistence(timeout: 30), app.debugDescription)
         across.tap()
         try XCTSkipUnless(app.keyboards.firstMatch.waitForExistence(timeout: 5), "No keyboard on the screen")
-        across.typeText("25")
+        app.tapKeys("25")
         app.expectInViewWhileTyping(across)
 
         // Squares down sets the same scale. It is one short drag away, since the keyboard covers it.
         let start = across.coordinate(withNormalizedOffset: CGVector(dx: -1, dy: 0.5))
         start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -200)))
         down.tap()
-        down.typeText("15")
+        app.tapKeys("15")
         app.expectInViewWhileTyping(down)
         let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         (screenshot.name, screenshot.lifetime) = ("Typing in Squares down", .keepAlways)
@@ -31,6 +31,12 @@ final class NumberFieldUITests: XCTestCase {
 
 @MainActor
 extension XCUIApplication {
+    /// Types on the keyboard on the screen. `typeText` brings a keyboard of its own, and the one on the screen leaves
+    /// with it as soon as another field is tapped.
+    func tapKeys(_ keys: String) {
+        for key in keys { keyboards.firstMatch.keys[String(key)].tap() }
+    }
+
     /// The field lies above the keyboard with some points to spare, and takes a tap. Call it with a keyboard on the
     /// screen: without one there is nothing to measure.
     func expectInViewWhileTyping(_ field: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
