@@ -82,6 +82,13 @@ struct LabeledNumberField<Field: View>: View {
     let title: String
     @ViewBuilder let field: () -> Field
 
+    #if os(iOS)
+    /// On an iPad the keyboard of a number pad goes away when another field is tapped, and doesn't come back (#142).
+    private static var keyboard: UIKeyboardType {
+        UIDevice.current.userInterfaceIdiom == .pad ? .numbersAndPunctuation : .decimalPad
+    }
+    #endif
+
     var body: some View {
         #if os(iOS)
         // Not LabeledContent: beside a map on the iPad it cuts a long title short, or lets its second line run out of
@@ -92,7 +99,7 @@ struct LabeledNumberField<Field: View>: View {
             field()
                 .textFieldStyle(.roundedBorder)
                 .multilineTextAlignment(.trailing)
-                .keyboardType(.decimalPad)
+                .keyboardType(Self.keyboard)
                 .frame(width: 80)
                 .accessibilityLabel(title)
         }

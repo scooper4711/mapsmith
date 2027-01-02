@@ -25,6 +25,26 @@ final class NumberFieldUITests: XCTestCase {
             add(screenshot)
         }
     }
+
+    /// A number pad's keyboard goes away when the next field is tapped (#142).
+    @MainActor
+    func testTheKeyboardStaysForTheNextField() throws {
+        continueAfterFailure = false
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "An iPhone shows the settings by themselves")
+        let app = XCUIApplication()
+        app.launchArguments = UITestLaunch.sample
+        app.launch()
+        let across = app.textFields["Squares across"], margin = app.textFields["Margin (in)"]
+        XCTAssertTrue(across.waitForExistence(timeout: 30), app.debugDescription)
+        across.tap()
+        try XCTSkipUnless(app.keyboards.firstMatch.waitForExistence(timeout: 5), "No keyboard on the screen")
+        app.tapKeys("25")
+        margin.tap()
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertTrue(app.keyboards.firstMatch.exists, "The keyboard went away\n\(app.debugDescription)")
+        app.tapKeys("1")
+        XCTAssertTrue((margin.value as? String)?.contains("1") == true, "\(String(describing: margin.value))")
+    }
 }
 
 @MainActor
