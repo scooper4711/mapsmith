@@ -33,6 +33,10 @@ public struct TileSettings: Equatable, Sendable {
     /// ninth for a strip 1.1 in wide.
     public static let standardMinimumSliverInches: CGFloat = 1.5
 
+    /// The inches the settings take. No page is this large, so 1500, which is how 1.500 reads where a period separates
+    /// thousands, can't leave a page's worth of map off.
+    public static let minimumSliverRange: ClosedRange<Double> = 0...100
+
     /// Trailing rows/columns holding less than this much map are trimmed, not printed.
     public var minimumSliverInches: CGFloat
     /// Where the pages sit in a trimmed axis's slack, across and down in the (possibly rotated) map:

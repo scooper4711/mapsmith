@@ -270,6 +270,7 @@ flowchart TB
 | `MapGrid`, `GridFinder` | Core, UI | One grid for the squares and the crop |
 | `MapAnalysis`, `ScaleSource` | UI | Loading a map, asking for its grid, and falling back to the file's scale |
 | `ScaleEntry`, `NumberEntry` | Core | What a typed scale means, and keeping typed digits while the screen redraws |
+| `DecimalSign`, `RegionalFormat` | Core | A typed decimal counts with a period and with a comma |
 
 More: [print-scale](docs/specs/print-scale/design.md).
 

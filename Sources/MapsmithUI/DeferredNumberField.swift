@@ -3,8 +3,7 @@ import SwiftUI
 
 /// A number field that keeps what is typed until typing ends, whatever SwiftUI redraws meanwhile (#115). `NumberEntry`
 /// holds the text; a field bound to the number itself can lose digits that are typed quickly.
-struct NumberField<Format: ParseableFormatStyle>: View
-where Format.FormatOutput == String, Format.FormatInput: Equatable {
+struct NumberField<Format: RegionalFormat>: View {
     let title: String
     /// The value set elsewhere; nil shows the prompt.
     let value: Format.FormatInput?
@@ -46,9 +45,11 @@ where Format.FormatOutput == String, Format.FormatInput: Equatable {
 }
 
 extension NumberField {
-    /// A field for a number that can't be missing: emptying the field leaves the number as it was.
-    init(title: String, value: Binding<Format.FormatInput>, format: Format) {
-        let entry = NumberEntry(value.wrappedValue, format: format)
+    /// A field for a number that can't be missing: emptying the field leaves the number as it was, and so does one it
+    /// doesn't accept.
+    init(title: String, value: Binding<Format.FormatInput>, format: Format,
+         accepts: @escaping (Format.FormatInput) -> Bool = { _ in true }) {
+        let entry = NumberEntry(value.wrappedValue, format: format, accepts: accepts)
         self.init(title: title, entry: entry, value: value.wrappedValue) { typed in
             if let typed { value.wrappedValue = typed }
         }

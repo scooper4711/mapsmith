@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The numbers you can change, such as Pixels per square and Margin, have a border, so they no longer look like the facts beside them
 - A number typed very quickly, such as a margin or an ink price, no longer turns back into the old one
 - A scale of 0, which Mapsmith can't use, no longer stays in the field; it shows the scale in use again
+- You can type a decimal with a period or a comma, whatever your region uses: 85.5 no longer turns into 85 where a comma is usual, nor 85,5 where a period is
+- Margin and Skip strips under no longer take a number that no page could have
 
 ## [2.3.0] - 2026-12-31
 
