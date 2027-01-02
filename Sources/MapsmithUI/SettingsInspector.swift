@@ -30,7 +30,8 @@ struct SettingsInspector: View {
             Section("Edges") {
                 LabeledNumberField(title: "Skip strips under (in)") {
                     NumberField(title: "Skip strips under (in)", value: $model.minimumSliverInches,
-                                format: .number.precision(.fractionLength(0...2)))
+                                format: .number.precision(.fractionLength(0...2)),
+                                accepts: TileSettings.minimumSliverRange.contains)
                 }
                 Text("""
                     An edge row or column holding less map than this is trimmed instead of printed. \

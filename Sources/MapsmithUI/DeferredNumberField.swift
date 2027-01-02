@@ -3,8 +3,7 @@ import SwiftUI
 
 /// A number field that keeps what is typed until typing ends, whatever SwiftUI redraws meanwhile (#115). `NumberEntry`
 /// holds the text; a field bound to the number itself can lose digits that are typed quickly.
-struct NumberField<Format: ParseableFormatStyle>: View
-where Format.FormatOutput == String, Format.FormatInput: Equatable {
+struct NumberField<Format: RegionalFormat>: View {
     let title: String
     /// The value set elsewhere; nil shows the prompt.
     let value: Format.FormatInput?
@@ -46,16 +45,18 @@ where Format.FormatOutput == String, Format.FormatInput: Equatable {
 }
 
 extension NumberField {
-    /// A field for a number that can't be missing: emptying the field leaves the number as it was.
-    init(title: String, value: Binding<Format.FormatInput>, format: Format) {
-        let entry = NumberEntry(value.wrappedValue, format: format)
+    /// A field for a number that can't be missing: emptying the field leaves the number as it was, and so does one it
+    /// doesn't accept.
+    init(title: String, value: Binding<Format.FormatInput>, format: Format,
+         accepts: @escaping (Format.FormatInput) -> Bool = { _ in true }) {
+        let entry = NumberEntry(value.wrappedValue, format: format, accepts: accepts)
         self.init(title: title, entry: entry, value: value.wrappedValue) { typed in
             if let typed { value.wrappedValue = typed }
         }
     }
 }
 
-/// A field for a number of the scale, which is more than zero. It passes on what is typed only once typing pauses, or
+/// A field for a number of the scale. It passes on what is typed only once typing pauses, or
 /// on Return, so a value such as 150 isn't acted on at 1 and 15 along the way.
 struct DeferredNumberField: View {
     let title: String
@@ -65,7 +66,8 @@ struct DeferredNumberField: View {
     let commit: (Double?) -> Void
 
     var body: some View {
-        let entry = NumberEntry(value, format: .number.precision(.fractionLength(0...2)), accepts: { $0 > 0 })
+        let entry = NumberEntry(value, format: .number.precision(.fractionLength(0...2)),
+                                accepts: TilePlanner.acceptsScale)
         LabeledNumberField(title: title) {
             NumberField(title: title, entry: entry, value: value, prompt: prompt, pause: .milliseconds(600),
                         use: commit)

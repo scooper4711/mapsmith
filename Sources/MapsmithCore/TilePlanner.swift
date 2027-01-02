@@ -33,6 +33,10 @@ public struct TileSettings: Equatable, Sendable {
     /// ninth for a strip 1.1 in wide.
     public static let standardMinimumSliverInches: CGFloat = 1.5
 
+    /// The inches the settings take. No page is this large, so 1500, which is how 1.500 reads where a period separates
+    /// thousands, can't leave a page's worth of map off.
+    public static let minimumSliverRange: ClosedRange<Double> = 0...100
+
     /// Trailing rows/columns holding less than this much map are trimmed, not printed.
     public var minimumSliverInches: CGFloat
     /// Where the pages sit in a trimmed axis's slack, across and down in the (possibly rotated) map:
@@ -56,6 +60,10 @@ public enum TilePlanner {
     /// The most pages a plan may have across or down. A scale that needs more is a mistyped or misdetected one
     /// (ten Letter pages are over six feet of map), and a plan of thousands of pages can't be drawn.
     public static let maximumPagesPerSide = 10
+
+    /// Whether a typed scale, in pixels per square or as a count of squares, can be meant. No map has ten thousand of
+    /// either, but 140.625 reads as 140625 where a period separates thousands.
+    public static func acceptsScale(_ number: Double) -> Bool { number > 0 && number < 10_000 }
 
     /// Plan tiles for a map of `mapSize` pixels printed at `pixelsPerInch`; nil when the scale would need more
     /// than `maximumPagesPerSide` pages across or down, both upright and turned.

@@ -14,6 +14,13 @@
   a number set elsewhere replaces it.
   Typing is compared with the number last passed on or set elsewhere, not with
   the one last drawn, so a number typed and changed back is passed on too.
+- `DecimalSign` (MapsmithCore) finds the decimal sign in what was typed, before
+  the format's own reader, which takes the other region's sign for a thousands
+  separator or stops at it: 85.5 became 85 in Norway. Thousands come in threes, so
+  a single sign is the decimal one unless it is the region's own separator,
+  exactly three digits follow it and one to three, not starting with a zero, come
+  before. In Norway and France, which separate with a space, it always is. `RegionalFormat` is a number
+  format that tells its region.
 - `NumberField` is the SwiftUI field around it, for every number the user can
   change. `DeferredNumberField`, the three scale fields, passes a number on after
   0.6 s without a change (a `.task(id: text)` that sleeps), or at once on Return
