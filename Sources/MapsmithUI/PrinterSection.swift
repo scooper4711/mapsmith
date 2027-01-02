@@ -46,7 +46,8 @@ struct PrinterSection: View {
             }
             LabeledNumberField(title: "Margin (in)") {
                 NumberField(title: "Margin (in)", value: $setup.marginInches,
-                            format: .number.precision(.fractionLength(0...3)))
+                            format: .number.precision(.fractionLength(0...3)),
+                            accepts: { PageGeometry.marginRange.contains(CGFloat($0)) })
             }
             LabeledContent("Printable area", value: model.page.imageableSizeInches.inchesText)
             LabeledContent("Printer", value: model.printerName.isEmpty ? "None chosen" : model.printerName)

@@ -4,8 +4,7 @@ import Foundation
 ///
 /// What is typed belongs to the field until typing ends. A SwiftUI field bound to the number itself can be redrawn
 /// with an older number while keys still arrive, and then the typed digits are gone (#115).
-public struct NumberEntry<Format: ParseableFormatStyle>
-where Format.FormatOutput == String, Format.FormatInput: Equatable {
+public struct NumberEntry<Format: RegionalFormat> {
     public typealias Number = Format.FormatInput
 
     /// What typing asks for.
@@ -64,7 +63,7 @@ where Format.FormatOutput == String, Format.FormatInput: Equatable {
     private var isEmpty: Bool { text.allSatisfy(\.isWhitespace) }
 
     private var number: Number? {
-        guard !isEmpty, let parsed = try? format.parseStrategy.parse(text), accepts(parsed) else { return nil }
+        guard !isEmpty, let parsed = format.number(typed: text), accepts(parsed) else { return nil }
         return parsed
     }
 
