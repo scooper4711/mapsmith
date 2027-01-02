@@ -13,20 +13,27 @@ enum ScaleSource: Equatable {
         case .unavailable: return nil
         }
     }
+
+    /// Whether the map has a grid of its own that Mapsmith found.
+    var foundGrid: Bool {
+        if case .detected = self { true } else { false }
+    }
 }
 
-/// A selected map loaded at full resolution, with a preview image and its print scale.
+/// A selected map loaded at full resolution, with a preview image, its print scale and its lines.
 struct MapAnalysis: @unchecked Sendable {
     static let previewSize = 1600
 
     let map: LoadedMap
     let preview: CGImage
     let scale: ScaleSource
+    let gridLines: GridLines
 
     /// Load `source`, detect its grid, and fall back to the file's own scale if detection fails.
     static func analyse(_ source: MapSource) throws -> MapAnalysis {
         let map = try MapLoader.load(source)
-        return MapAnalysis(map: map, preview: downscaled(map.image), scale: scale(of: map))
+        return MapAnalysis(map: map, preview: downscaled(map.image), scale: scale(of: map),
+                           gridLines: GridLines(of: map.image))
     }
 
     static func scale(of map: LoadedMap) -> ScaleSource {

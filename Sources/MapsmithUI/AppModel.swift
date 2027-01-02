@@ -19,7 +19,8 @@ final class AppModel {
 
     /// User-entered pixels per inch; overrides detection when set.
     var manualPixelsPerInch: Double?
-    var minimumSliverInches = Double(TileSettings.standardMinimumSliverInches)
+    /// Skip strips under, and whether pages meet on grid lines. Remembered.
+    let edges: EdgeSettings
     /// Where the pages sit when a thin edge strip is trimmed: dragged in the preview, centered for each new map.
     var trimAlignment = AppModel.centered
     /// Whether red squares of the scale's size are drawn over the map, to check the scale by eye.
@@ -33,8 +34,7 @@ final class AppModel {
     /// The printed part of the map and of its preview: all of them, or their crop.
     private(set) var printedImage: CGImage?
     private(set) var printedPreview: CGImage?
-    /// The whole map's grid, for the red squares and for a crop to snap to; found once for each map and scale.
-    let gridFinder = GridFinder()
+    private var gridLines: GridLines?
 
     /// The paper and printer the tiles are planned for (Page Setup on the Mac, the paper picker on the iPad).
     let printSetup = PrintSetup()
@@ -47,7 +47,10 @@ final class AppModel {
     /// The shown file while it is read in place under security-scoped access (files chosen on the iPad).
     private var accessedURL: URL?
 
-    init() { page = printSetup.page }
+    init(edges: EdgeSettings = EdgeSettings()) {
+        self.edges = edges
+        page = printSetup.page
+    }
 
     var selectedItem: MapItem? { items.first { $0.id == selectedItemID } }
 
@@ -75,20 +78,34 @@ final class AppModel {
         printedImage.map { CGSize(width: $0.width, height: $0.height) } ?? .zero
     }
 
-    /// How the map is cut into pages; nil without a map or a scale, or when the scale needs too many pages.
-    var plan: TilePlan? { plan(trimAlignment: trimAlignment) }
-
-    /// The plan with the pages at `trimAlignment`, for the preview while the map is being dragged.
-    func plan(trimAlignment: CGPoint) -> TilePlan? {
-        guard loadedMap != nil, let ppi = pixelsPerInch, ppi > 0 else { return nil }
-        var settings = tileSettings
-        settings.trimAlignment = trimAlignment
-        return TilePlanner.plan(mapSize: printedPixelSize, pixelsPerInch: ppi, settings: settings)
+    /// The whole map's squares at the scale in use, on the map's own lines: for the red squares, for the pages and for
+    /// a crop to snap to.
+    private var grid: MapGrid? {
+        guard let ppi = pixelsPerInch, ppi > 0 else { return nil }
+        return gridLines?.grid(spacing: ppi)
     }
 
-    /// What every plan of this map is made with: preview, print, export and ink.
-    var tileSettings: TileSettings {
-        TileSettings(page: page, minimumSliverInches: CGFloat(minimumSliverInches), trimAlignment: trimAlignment)
+    /// The same squares on the printed part of the map.
+    var printedGrid: MapGrid? {
+        guard let crop else { return grid }
+        return grid?.cropped(to: crop.rect)
+    }
+
+    /// Whether the pages meet on grid lines. Without a grid that Mapsmith found it would have to guess where they are.
+    var cutsAlongGrid: Bool { edges.cutsAlongGrid && scaleSource?.foundGrid == true }
+
+    /// How the map is cut into pages: the preview, the print, the PDF and the ink all take it from here. Nil without a
+    /// map or a scale, or when the scale needs too many pages.
+    var cut: MapCut? { cut(trimAlignment: trimAlignment) }
+    var plan: TilePlan? { cut?.plan }
+
+    /// The cut with the pages at `trimAlignment`, for the preview while the map is being dragged.
+    func cut(trimAlignment: CGPoint) -> MapCut? {
+        guard loadedMap != nil, let ppi = pixelsPerInch, ppi > 0 else { return nil }
+        let settings = TileSettings(page: page, minimumSliverInches: CGFloat(edges.skipStripsUnder),
+                                    trimAlignment: trimAlignment,
+                                    gridOrigin: cutsAlongGrid ? printedGrid?.origin : nil)
+        return MapCut(mapSize: printedPixelSize, pixelsPerInch: ppi, settings: settings)
     }
 
     static let centered = CGPoint(x: 0.5, y: 0.5)
@@ -156,7 +173,7 @@ final class AppModel {
         trimAlignment = Self.centered
         isCropping = false
         crop = nil
-        gridFinder.forget()
+        gridLines = nil
         zoom.showWholeMap()
         showPrintedPart()
     }
@@ -179,6 +196,7 @@ final class AppModel {
             loadedMap = analysis.map
             preview = analysis.preview
             scaleSource = analysis.scale
+            gridLines = analysis.gridLines
             showPrintedPart()
         case .failure(let error):
             errorMessage = "\(error)"
@@ -191,10 +209,9 @@ final class AppModel {
     /// a scale; nil, or all of the map, prints all of it. The pages are centered again.
     func setCrop(_ rect: CGRect?) {
         let size = mapPixelSize
-        guard let map = loadedMap else { return }
+        guard loadedMap != nil else { return }
         var newCrop = rect.map { MapCrop($0, imageSize: size) }
-        if let unsnapped = newCrop, let ppi = pixelsPerInch, ppi > 0 {
-            let grid = gridFinder.gridNow(on: map.image, spacing: ppi)
+        if let unsnapped = newCrop, let grid {
             newCrop = unsnapped.snapped(to: grid, imageSize: size)
         }
         if newCrop?.rect == CGRect(origin: .zero, size: size) { newCrop = nil }
