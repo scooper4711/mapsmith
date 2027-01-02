@@ -15,7 +15,8 @@ struct SettingsInspector: View {
                 // Near the top, so a sideways iPad shows it without scrolling.
                 GridCheckToggle()
                 if model.loadedMap != nil {
-                    LabeledContent("Image size", value: pixels(model.mapPixelSize))
+                    LabeledContent(model.crop == nil ? "Image size" : "Cropped image size",
+                                   value: pixels(model.printedPixelSize))
                 }
                 DeferredNumberField(title: "Pixels per square", value: model.manualPixelsPerInch,
                                     prompt: detectedScale,

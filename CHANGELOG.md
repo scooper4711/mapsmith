@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - After a crop, Squares across and Squares down count the part you see, not the whole picture, so a count you type gives the right scale
+- After a crop, the settings show the size of the part you see as Cropped image size, not the whole picture's size
 - When a map's pages can't be printed, Mapsmith says so instead of doing nothing
 - The numbers you can change, such as Pixels per square and Margin, have a border, so they no longer look like the facts beside them
 - A number typed very quickly, such as a margin or an ink price, no longer turns back into the old one
