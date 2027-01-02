@@ -39,9 +39,10 @@ struct ZoomableMap<Map: View>: View {
 
     /// Remembers the middle while the user scrolls, and goes back to it after a change of size.
     ///
-    /// A window that grew was measured to lay the map out at four heights in one frame (541, 489, 541, 714), and
-    /// `onChange`, `onScrollGeometryChange` and `.task(id:)` all miss the last one. So the map goes back to its middle
-    /// at once, and again after the frame with the newest sizes.
+    /// On macOS 27.3, a window that grew was measured to lay the map out at four heights in one frame (541, 489, 541,
+    /// 714), and `onChange`, `onScrollGeometryChange` and `.task(id:)` all miss the last one. So the map goes back to
+    /// its middle at once, and again in a task. That task ran after the last layout each time it was measured, which is
+    /// seen, not promised: `WindowSizeTests` shows whether it still does.
     private func follow(from old: ScrollGeometry, to new: ScrollGeometry) {
         if old.contentSize == new.contentSize, old.containerSize == new.containerSize {
             shownPart.middle.scrolled(to: new.contentOffset, in: shownPart.layout)
