@@ -97,7 +97,8 @@ import Testing
                         .filter { $0.0 > 0 && $0.1 >= 1 }
                     if slack != .zero, moving.isEmpty { still += 1 }
                     let named = moving.map { String(format: "%.2f", max($0.0 / 100, 0.01)) }.joined(separator: " and ")
-                    #expect(cut.dragHint?.contains(" \(named)\u{A0}in.") ?? moving.isEmpty,
+                    let verb = moving.count == 1 ? "edge loses" : "edges lose"
+                    #expect(cut.dragHint?.hasSuffix(" \(verb) \(named)\u{A0}in.") ?? moving.isEmpty,
                             "\(strip) in strips, \(side) in, line at \(line): \(cut.dragHint ?? "no line")")
                 }
             }

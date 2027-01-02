@@ -26,9 +26,9 @@ struct GridCutToggle: View {
     /// What the switch costs on this map, or why it has no effect or can't be used; otherwise what it does.
     private var explanation: String {
         guard let source = model.scaleSource else { return "Works once a map is open." }
-        guard source.foundGrid else { return "Mapsmith found no grid on this map, so the pages can't follow it." }
+        guard source.foundGrid else { return "Mapsmith found no grid here." }
         return model.cut?.fallBackReason ?? model.cut?.gridCost?.switchHint
-            ?? "Keeps every square whole where pages meet."
+            ?? "Pages meet on a grid line, so no square is split over two pages."
     }
 }
 
