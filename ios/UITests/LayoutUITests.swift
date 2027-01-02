@@ -121,7 +121,8 @@ final class LayoutUITests: XCTestCase {
         XCTAssertEqual(try number(in: scale), squares * 10, accuracy: 1)
         XCTAssertEqual(try number(in: across), 10)
         keepScreenshot("Ten squares across the crop")
-        app.expectInViewWhileTyping(across)
+        // With CI's hardware keyboard there is none on the screen.
+        if app.keyboards.firstMatch.exists { app.expectInViewWhileTyping(across) }
         let typedScale = try number(in: scale)
         let reset = app.buttons["Reset Crop"]
         app.buttons["Crop"].tap()
@@ -168,8 +169,9 @@ final class LayoutUITests: XCTestCase {
         let leftOff = app.staticTexts["leftOff"]
         let strips = app.textFields["Skip strips under (in)"]
         XCTAssertTrue(strips.waitForExistence(timeout: 10), app.debugDescription)
-        // The inspector builds its rows as they scroll into view.
-        let start = strips.coordinate(withNormalizedOffset: CGVector(dx: -1, dy: 0.5))
+        // The inspector builds its rows as they scroll into view. Dragged from above the field, which starts at the
+        // screen's lower edge: a drag from there opens the app switcher.
+        let start = app.textFields["Squares across"].coordinate(withNormalizedOffset: CGVector(dx: -1, dy: 0.5))
         start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -400)))
         XCTAssertTrue(leftOff.waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertTrue(leftOff.isHittable, app.debugDescription)

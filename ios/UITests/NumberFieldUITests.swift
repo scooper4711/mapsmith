@@ -31,10 +31,13 @@ final class NumberFieldUITests: XCTestCase {
 
 @MainActor
 extension XCUIApplication {
-    /// The field lies above the keyboard with some points to spare, and takes a tap. Checks nothing without a keyboard
-    /// on the screen.
+    /// The field lies above the keyboard with some points to spare, and takes a tap. Call it with a keyboard on the
+    /// screen: without one there is nothing to measure.
     func expectInViewWhileTyping(_ field: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        guard let edge = keyboardTop else { return }
+        guard let edge = keyboardTop else {
+            XCTFail("No keyboard on the screen", file: file, line: line)
+            return
+        }
         XCTAssertLessThanOrEqual(field.frame.maxY, edge - 4, "The keyboard covers the field", file: file, line: line)
         XCTAssertTrue(field.isHittable, debugDescription, file: file, line: line)
     }
