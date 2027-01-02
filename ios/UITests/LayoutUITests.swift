@@ -105,11 +105,14 @@ final class LayoutUITests: XCTestCase {
         showMap(.portrait)
         let across = app.textFields["Squares across"], scale = app.textFields["Pixels per square"]
         XCTAssertEqual(across.placeholderValue, "30.0")
+        XCTAssertTrue(text(containing: "3000 × 2000 px").exists, app.debugDescription)
         cropToTheMiddle()
         let isCounted = expectation(for: NSPredicate(format: "placeholderValue != %@", "30.0"), evaluatedWith: across)
         wait(for: [isCounted], timeout: 10)
         let squares = try XCTUnwrap(across.placeholderValue.flatMap(Double.init))
         XCTAssertEqual(squares, 15, accuracy: 2)
+        XCTAssertTrue(text(containing: "Cropped image size").exists, app.debugDescription)
+        XCTAssertFalse(text(containing: "3000 × 2000 px").exists, app.debugDescription)
         tapNumber(of: across)
         across.typeText("10")
         let isTyped = expectation(for: NSPredicate(format: "value != placeholderValue"), evaluatedWith: scale)
@@ -135,6 +138,8 @@ final class LayoutUITests: XCTestCase {
         let isWhole = expectation(for: NSPredicate(format: "value != %@", "10"), evaluatedWith: across)
         wait(for: [isWhole], timeout: 10)
         XCTAssertEqual(try number(in: across), 3000 / typedScale, accuracy: 0.1)
+        XCTAssertTrue(text(containing: "3000 × 2000 px").exists, app.debugDescription)
+        XCTAssertFalse(text(containing: "Cropped image size").exists, app.debugDescription)
         XCTAssertEqual(try number(in: scale), typedScale)
         let hideKeyboard = app.buttons["Hide keyboard"].firstMatch
         if hideKeyboard.exists, hideKeyboard.isHittable { hideKeyboard.tap() }
@@ -257,6 +262,11 @@ final class LayoutUITests: XCTestCase {
         start.press(forDuration: 0.2, thenDragTo: middle)
         keepScreenshot("Crop dragged to the middle")
         app.buttons["cropDone"].tap()
+    }
+
+    @MainActor
+    private func text(containing words: String) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
     }
 
     /// The number in a field, which the device may write with a comma.
