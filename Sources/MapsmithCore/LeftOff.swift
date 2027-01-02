@@ -8,30 +8,36 @@ public struct LeftOff: Equatable, Sendable {
     /// At least one. An axis loses something only where that many pages can't hold all of it, so the same way up takes
     /// more pages to print everything; and had the other way up held everything on as many, the planner's tie rule
     /// would have taken it.
-    public let savedPages: Int
+    ///
+    /// Nil when printing all of the map would take more pages than a plan may have.
+    public let savedPages: Int?
 
     /// Nil when the plan prints all of the map. `settings` must be those the plan was made with: with another page or
     /// grid the saved pages are wrong, since a plan doesn't know them.
     public init?(of plan: TilePlan, settings: TileSettings) {
         var skippingNothing = settings
         skippingNothing.minimumSliverInches = 0
-        guard plan.trimmedSlack != .zero, let everything = plan.planned(with: skippingNothing) else { return nil }
+        guard plan.trimmedSlack != .zero else { return nil }
         inches = CGSize(width: plan.trimmedSlack.width / plan.pixelsPerInch,
                         height: plan.trimmedSlack.height / plan.pixelsPerInch)
-        savedPages = everything.sheetCount - plan.sheetCount
+        savedPages = plan.planned(with: skippingNothing).map { $0.sheetCount - plan.sheetCount }
     }
 
     /// For the settings.
     public var sentence: String {
         let strips = zip(amounts, sides).map { "\($0) in of the \($1)" }.joined(separator: " and ")
-        return "Leaves off \(strips) to save \(savedPages) \(savedPages == 1 ? "page" : "pages")."
+        let gain = savedPages.map { " to save \($0) \($0 == 1 ? "page" : "pages")" } ?? ""
+        return "Leaves off \(strips)\(gain)."
     }
 
     /// For the line under the map, which is in view before anybody prints.
     public var dragHint: String {
         "Drag the map to choose which \(amounts.count == 1 ? "edge loses" : "edges lose") "
-            + "\(amounts.joined(separator: " and ")) in."
+            + "\(inchesText)."
     }
+
+    /// "1.25 and 1.00 in".
+    var inchesText: String { "\(amounts.joined(separator: " and ")) in" }
 
     private var sides: [String] { (inches.width > 0 ? ["width"] : []) + (inches.height > 0 ? ["height"] : []) }
 

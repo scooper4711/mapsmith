@@ -85,16 +85,26 @@ import Testing
     @Test func findsWhereTheGridLies() throws {
         let grid = TestSupport.gridImage(width: 1600, height: 1200, spacing: 80, lineWidth: 2, noise: true)
         let image = try #require(grid.cropping(to: CGRect(x: 30, y: 50, width: 1400, height: 1000)))
-        let origin = try GridDetector.origin(in: image, spacing: 80)
+        let origin = GridLines(of: image).grid(spacing: 80).origin
         #expect(abs(origin.x - 51) <= 2)
         #expect(abs(origin.y - 29) <= 2)
+    }
+
+    /// The middle of a line, not one of its two edges, also on a picture much larger than what is analyzed.
+    @Test(arguments: [(1500, 1, 75), (3000, 3, 150), (4800, 4, 120), (7200, 3, 150), (9000, 6, 300)])
+    func placesTheGridOnTheMiddleOfItsLines(width: Int, line: Int, spacing: Int) {
+        let image = TestSupport.gridImage(width: width, height: width * 3 / 4, spacing: CGFloat(spacing),
+                                          lineWidth: CGFloat(line))
+        let found = GridLines(of: image).grid(spacing: CGFloat(spacing)).origin.x
+        let off = (found - CGFloat(line) / 2).remainder(dividingBy: CGFloat(spacing))
+        #expect(abs(off) <= 1, "\(off) px beside the middle")
     }
 
     /// A typed scale can be any size; a square larger than the map has no line to line up with.
     @Test(arguments: [5000.0, 85_000_000.0, 1e300, .infinity, 0.5])
     func placesAnOutOfRangeSquareAtTheCorner(spacing: Double) throws {
         let image = TestSupport.gridImage(width: 800, height: 600, spacing: 80)
-        #expect(try GridDetector.origin(in: image, spacing: spacing) == .zero)
+        #expect(GridLines(of: image).grid(spacing: spacing).origin == .zero)
     }
 
     /// Without grid lines, flattening the strong edges on the second try must not turn texture and walls into a grid:

@@ -13,11 +13,6 @@ public struct MapGrid: Equatable, Sendable {
         self.origin = origin
     }
 
-    /// The squares of `spacing` pixels where `image` has its own lines, or from its corner when it has none.
-    public init(of image: CGImage, spacing: CGFloat) {
-        self.init(spacing: spacing, origin: (try? GridDetector.origin(in: image, spacing: spacing)) ?? .zero)
-    }
-
     /// The same lines on the part of the map in `rect`.
     public func cropped(to rect: CGRect) -> MapGrid {
         MapGrid(spacing: spacing, origin: CGPoint(x: firstLine(origin.x - rect.minX),

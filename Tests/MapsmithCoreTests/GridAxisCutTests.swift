@@ -45,7 +45,7 @@ import Testing
         checkEnds(inches.map { $0.minY...$0.maxY }, length: plan.mapSize.height / scale, paper: paper.height, name)
         let limit = max(1, settings.minimumSliverInches * scale) + 1
         #expect(plan.trimmedSlack.width < limit && plan.trimmedSlack.height < limit, name)
-        if let leftOff = LeftOff(of: plan, settings: settings) { #expect(leftOff.savedPages > 0, name) }
+        if let leftOff = LeftOff(of: plan, settings: settings) { #expect((leftOff.savedPages ?? 0) > 0, name) }
     }
 
     /// What is left off at one end can't be had by moving the seams a square: the page at the other end is full.

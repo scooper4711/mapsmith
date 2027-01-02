@@ -40,7 +40,7 @@ import Testing
         for width in stride(from: CGFloat(6), through: 40, by: 1.25) {
             for height in stride(from: CGFloat(6), through: 40, by: 1.25) {
                 guard let leftOff = LeftOff(of: try plan(width, height), settings: settings) else { continue }
-                #expect(leftOff.savedPages > 0, "\(width) × \(height)")
+                #expect(try #require(leftOff.savedPages) > 0, "\(width) × \(height)")
             }
         }
     }

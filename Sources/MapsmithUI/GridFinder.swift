@@ -22,7 +22,7 @@ final class GridFinder {
     /// The same squares for somebody who can't wait, found on the spot unless they are known.
     func gridNow(on image: CGImage, spacing: CGFloat) -> MapGrid {
         if let grid = grid(spacing: spacing) { return grid }
-        let grid = MapGrid(of: image, spacing: spacing)
+        let grid = GridLines(of: image).grid(spacing: spacing)
         found = grid
         return grid
     }
@@ -31,7 +31,7 @@ final class GridFinder {
     func find(on image: CGImage, spacing: CGFloat) async {
         guard grid(spacing: spacing) == nil else { return }
         let searched = mapNumber
-        let grid = await Task.detached(priority: .userInitiated) { MapGrid(of: image, spacing: spacing) }.value
+        let grid = await Task.detached(priority: .userInitiated) { GridLines(of: image).grid(spacing: spacing) }.value
         guard !Task.isCancelled, searched == mapNumber else { return }
         found = grid
     }

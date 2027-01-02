@@ -23,16 +23,16 @@ import Testing
                       CGRect(x: 3, y: 7, width: 1200, height: 900)])
     func aCropKeepsTheMapsLines(rect: CGRect) throws {
         let map = try map()
-        let cropped = MapGrid(of: map, spacing: 80).cropped(to: rect)
-        let foundAgain = MapGrid(of: try #require(map.cropping(to: rect)), spacing: 80)
+        let cropped = GridLines(of: map).grid(spacing: 80).cropped(to: rect)
+        let foundAgain = GridLines(of: try #require(map.cropping(to: rect))).grid(spacing: 80)
         #expect(distance(cropped, foundAgain) <= 2)
         #expect((0..<80).contains(cropped.origin.x) && (0..<80).contains(cropped.origin.y))
     }
 
     @Test func aTurnedMapKeepsTheLines() throws {
         let map = try map()
-        let turned = MapGrid(of: map, spacing: 80).rotatedClockwise(height: CGFloat(map.height))
-        let foundAgain = MapGrid(of: try TileExporter.rotatedClockwise(map), spacing: 80)
+        let turned = GridLines(of: map).grid(spacing: 80).rotatedClockwise(height: CGFloat(map.height))
+        let foundAgain = GridLines(of: try TileExporter.rotatedClockwise(map)).grid(spacing: 80)
         #expect(distance(turned, foundAgain) <= 2)
     }
 
@@ -40,7 +40,7 @@ import Testing
     @Test func aSnappedCropStartsOnALine() throws {
         let map = try map()
         let size = CGSize(width: map.width, height: map.height)
-        let grid = MapGrid(of: map, spacing: 80)
+        let grid = GridLines(of: map).grid(spacing: 80)
         let crop = MapCrop(CGRect(x: 200, y: 100, width: 800, height: 640), imageSize: size)
             .snapped(to: grid, imageSize: size)
         #expect(distance(grid.cropped(to: crop.rect), MapGrid(spacing: 80, origin: .zero)) <= 1)
