@@ -448,7 +448,9 @@ switches to Scrollkeeper, and the map can be opened once it is in the shared fol
 - **`MapsmithCore` imports no SwiftUI, AppKit or UIKit**, and never `MapsmithUI`. So it runs the same on every platform
   and in the unit tests.
 - **Logic goes into `MapsmithCore`.** Only the core has unit tests and a coverage limit; the screens have UI tests, and
-  `MapsmithWindowTests` resizes a Mac window that is never shown.
+  `MapsmithWindowTests` resizes a Mac window that is never shown. CI skips those: run them by hand on a Mac.
+- **The pages are made from the same pixels as the preview.** `MapLoader` keeps the file's bytes, since the file can
+  change while the map is open.
 - **Nothing depends on the entry points.**
 - **One platform's code has a file of its own where it can**, behind `#if os(macOS)` or `#if os(iOS)`.
 - **Pixels count from the top left** in the crop, the grid and the tiles. `PageGeometry` and everything in a PDF count

@@ -85,8 +85,12 @@ public enum MapLoader {
         }
     }
 
+    /// Holds the file's bytes, so the pages are made from the same pixels as the preview. An image made from the URL
+    /// reads the file again when it is drawn later, and by then it may be another map, at the old one's scale (#136).
+    /// No mapping option: a mapped file can change when it is written over.
     static func loadImage(_ url: URL) throws -> LoadedMap {
-        guard let imageSource = CGImageSourceCreateWithURL(url as CFURL, nil),
+        guard let file = try? Data(contentsOf: url),
+              let imageSource = CGImageSourceCreateWithData(file as CFData, nil),
               let image = CGImageSourceCreateImageAtIndex(imageSource, 0, nil)
         else { throw MapLoadError.unreadableFile(url.lastPathComponent) }
 
